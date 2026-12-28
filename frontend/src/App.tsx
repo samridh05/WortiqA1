@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   BrowserRouter,
   Navigate,
   Route,
   Routes,
+  useLocation,
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
@@ -27,6 +28,7 @@ const VALID_QUIZ_SCOPES: ReadonlySet<QuizScope> = new Set([
 ]);
 
 const CHAPTER_SCOPE_STORAGE_PREFIX = 'wortiq_a1_chapters_';
+const ROUTE_TRANSITION_DURATION_MS = 180;
 
 function normalizeChapterSelection(raw: unknown): number[] {
   if (!Array.isArray(raw)) return [];
@@ -207,24 +209,7 @@ function AppShell() {
   }, [navigate]);
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-[#131313] text-[#e2e2e2] relative flex items-center justify-center">
-        <div className="ambient-glow" />
-        <div className="relative z-10 flex flex-col items-center gap-4">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/wortiq-logo.png"
-              alt="WortiqA1"
-              className="w-7 h-7 rounded-lg object-cover border border-white/10 shrink-0"
-            />
-            <span className="font-sans text-xl font-semibold tracking-tight text-[#e2e2e2]">
-              WortiqA1
-            </span>
-          </div>
-          <div className="w-7 h-7 rounded-full border-2 border-[#5c3f45]/50 border-t-[#ffb1c3] animate-spin" />
-        </div>
-      </div>
-    );
+    return <DarkLoadingSurface />;
   }
 
   if (!user) {
@@ -297,10 +282,100 @@ function AppShell() {
   );
 }
 
+function DarkLoadingSurface({ overlay = false }: { overlay?: boolean }) {
+  return (
+    <div
+      aria-hidden={overlay || undefined}
+      className={
+        overlay
+          ? 'fixed inset-0 z-[70] bg-[#131313] text-[#e2e2e2] flex items-center justify-center'
+          : 'min-h-screen bg-[#131313] text-[#e2e2e2] relative flex items-center justify-center'
+      }
+    >
+      <div className="ambient-glow" />
+      <div className="relative z-10 flex flex-col items-center gap-4">
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/wortiq-logo.png"
+            alt="WortiqA1"
+            className="w-7 h-7 rounded-lg object-cover border border-white/10 shrink-0"
+          />
+          <span className="font-sans text-xl font-semibold tracking-tight text-[#e2e2e2]">
+            WortiqA1
+          </span>
+        </div>
+        <div className="w-7 h-7 rounded-full border-2 border-[#5c3f45]/50 border-t-[#ffb1c3] animate-spin" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Renders a brief, uniform dark #131313 overlay on route transitions without
+ * unmounting routed pages or resetting AppShell state.
+ */
+function RouteTransitionGate() {
+  const { pathname, search } = useLocation();
+  const routeKey = `${pathname}${search}`;
+  const isInitialMount = useRef(true);
+  const previousRouteKeyRef = useRef(routeKey);
+  const timerRef = useRef<number | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  useLayoutEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      previousRouteKeyRef.current = routeKey;
+      return;
+    }
+
+    if (previousRouteKeyRef.current === routeKey) {
+      return;
+    }
+
+    previousRouteKeyRef.current = routeKey;
+
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      setIsTransitioning(false);
+      return;
+    }
+
+    setIsTransitioning(true);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setIsTransitioning(false);
+    }, ROUTE_TRANSITION_DURATION_MS);
+
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [routeKey]);
+
+  if (!isTransitioning) {
+    return null;
+  }
+
+  return <DarkLoadingSurface overlay />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <RouteTransitionGate />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<AuthPage />} />

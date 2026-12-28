@@ -3,9 +3,34 @@ import { Link, Navigate } from 'react-router-dom';
 import {
   CURRICULUM_CHAPTERS,
   type CurriculumChapterPreview,
-  type CurriculumSampleWord,
 } from '../data/curriculumPreview';
 import { useAuth } from '../context/AuthContext';
+
+type PreviewTab = 'split' | 'learn' | 'practice';
+type ArticleOption = 'der' | 'die' | 'das';
+
+const PREVIEW_LEARN_WORD = {
+  chapterNumber: 12,
+  chapterTitle: 'Ab in den Urlaub!',
+  sublevel: 'A1.2',
+  partOfSpeech: 'Noun',
+  article: 'der' as const,
+  germanWord: 'Reiseführer',
+  pluralForm: '-',
+  englishMeaning: 'travel guide',
+  exampleDe: 'Liest du den Reiseführer über Basel?',
+  exampleEn: 'Are you reading the Basel travel guide?',
+  reviewMeta: 'Learned · Review tomorrow',
+};
+
+const PREVIEW_PRACTICE_QUESTION = {
+  chapterNumber: 3,
+  prompt: 'Tisch',
+  englishMeaning: 'table',
+  pluralForm: '-e',
+  correctArticle: 'der' as ArticleOption,
+  options: ['der', 'die', 'das'] as const,
+};
 
 const WORKFLOW_STEPS: ReadonlyArray<{
   step: string;
@@ -41,7 +66,7 @@ function BrandMark() {
   );
 }
 
-function getSampleArticleClasses(article: CurriculumSampleWord['article']): string {
+function getPreviewArticleClasses(article: ArticleOption): string {
   switch (article) {
     case 'der':
       return 'bg-[#002f33] text-[#00dbe9] border-[#00a0aa]/50';
@@ -49,19 +74,7 @@ function getSampleArticleClasses(article: CurriculumSampleWord['article']): stri
       return 'bg-[#590026]/80 text-[#ffb1c3] border-[#ff4b89]/45';
     case 'das':
       return 'bg-[#2a2a2a] text-[#e5e2e1] border-[#e2e2e2]/15';
-    default:
-      return 'bg-[#1b1b1b] text-[#9e8c8f] border-[#e2e2e2]/[0.08]';
   }
-}
-
-function formatSampleForms(sample: CurriculumSampleWord): string {
-  if (sample.pluralForm && sample.pluralForm.trim().length > 0) {
-    return sample.pluralForm;
-  }
-  if (sample.verbForms && sample.verbForms.trim().length > 0) {
-    return sample.verbForms;
-  }
-  return sample.partOfSpeech.toLowerCase();
 }
 
 function ChapterList({
@@ -109,14 +122,8 @@ function ChapterList({
 
 export function LandingPage(): JSX.Element {
   const { user, loading } = useAuth();
-  const [activeChapterNum, setActiveChapterNum] = useState<number>(1);
-
-  const activeChapter = useMemo(
-    () =>
-      CURRICULUM_CHAPTERS.find((c) => c.chapterNumber === activeChapterNum) ??
-      CURRICULUM_CHAPTERS[0],
-    [activeChapterNum]
-  );
+  const [previewTab, setPreviewTab] = useState<PreviewTab>('split');
+  const [selectedArticle, setSelectedArticle] = useState<ArticleOption | null>(null);
 
   const a11Chapters = useMemo(
     () => CURRICULUM_CHAPTERS.filter((c) => c.sublevel === 'A1.1'),
@@ -154,11 +161,13 @@ export function LandingPage(): JSX.Element {
     return <Navigate to="/learn" replace />;
   }
 
-  const totalNouns =
-    activeChapter.derCount + activeChapter.dieCount + activeChapter.dasCount;
-  const derPct = totalNouns > 0 ? (activeChapter.derCount / totalNouns) * 100 : 0;
-  const diePct = totalNouns > 0 ? (activeChapter.dieCount / totalNouns) * 100 : 0;
-  const dasPct = totalNouns > 0 ? (activeChapter.dasCount / totalNouns) * 100 : 0;
+  const practiceAnswered = selectedArticle !== null;
+  const practiceCorrectCount =
+    selectedArticle === PREVIEW_PRACTICE_QUESTION.correctArticle ? 4 : 3;
+  const practiceProgressPct = practiceAnswered ? 100 : 75;
+
+  const showLearnPanel = previewTab === 'split' || previewTab === 'learn';
+  const showPracticePanel = previewTab === 'split' || previewTab === 'practice';
 
   return (
     <div className="min-h-screen bg-[#131313] text-[#e2e2e2] flex flex-col overflow-x-clip">
@@ -220,145 +229,238 @@ export function LandingPage(): JSX.Element {
               </div>
             </div>
 
-            {/* Right Column (7 cols): Interactive A1 Curriculum & Word Explorer */}
+            {/* Right Column (7 cols): Clean Product App Preview Mockup */}
             <div className="lg:col-span-7">
               <div className="rounded-xl bg-[#1c1b1b] border border-[#e2e2e2]/[0.08] overflow-hidden">
-                {/* Chapter Selector Bar */}
-                <div className="px-5 py-3.5 border-b border-[#e2e2e2]/[0.08] flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-[12px] font-medium text-[#d6c2c5] shrink-0">
-                    A1 Curriculum &amp; Word Explorer
-                  </span>
+                {/* Quiet Top Window Chrome Bar */}
+                <div className="px-4 py-3 border-b border-[#e2e2e2]/[0.08] bg-[#161616] flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#e2e2e2]/15" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#e2e2e2]/15" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#e2e2e2]/15" />
+                    </div>
+                    <span className="text-[12px] font-medium text-[#9e8d91] truncate">
+                      WortiqA1 · Learn &amp; SM-2 Practice
+                    </span>
+                  </div>
+
                   <div
                     role="tablist"
-                    aria-label="Preview chapter words"
-                    className="flex flex-wrap items-center gap-1"
+                    aria-label="Preview workspace view"
+                    className="flex items-center gap-1"
                   >
-                    {CURRICULUM_CHAPTERS.map((ch) => {
-                      const isActive = ch.chapterNumber === activeChapter.chapterNumber;
+                    {(
+                      [
+                        { id: 'split', label: 'Split' },
+                        { id: 'learn', label: 'Learn' },
+                        { id: 'practice', label: 'Practice' },
+                      ] as const
+                    ).map((tab) => {
+                      const isActive = previewTab === tab.id;
                       return (
                         <button
-                          key={ch.chapterNumber}
+                          key={tab.id}
                           type="button"
                           role="tab"
                           aria-selected={isActive}
-                          onClick={() => setActiveChapterNum(ch.chapterNumber)}
-                          className={`px-2 py-1 rounded-md text-[12px] font-medium tabular-nums transition-colors duration-150 ${
+                          onClick={() => setPreviewTab(tab.id)}
+                          className={`px-2.5 py-1 rounded-md text-[12px] font-medium transition-colors duration-150 ${
                             isActive
                               ? 'bg-[#2a2a2a] text-[#e2e2e2] border border-[#e2e2e2]/15'
-                              : 'text-[#9e8c8f] hover:text-[#e2e2e2] hover:bg-[#e2e2e2]/[0.04] border border-transparent'
+                              : 'text-[#9e8d91] hover:text-[#e2e2e2] hover:bg-[#e2e2e2]/[0.04] border border-transparent'
                           }`}
                         >
-                          {String(ch.chapterNumber).padStart(2, '0')}
+                          {tab.label}
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* Active Chapter Telemetry & Noun Gender Breakdown */}
-                <div className="p-5 sm:p-6 border-b border-[#e2e2e2]/[0.08]">
-                  <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
-                    <div className="flex items-baseline gap-2.5 min-w-0">
-                      <span className="text-[12px] font-medium text-[#ffb1c3] tabular-nums shrink-0">
-                        {activeChapter.sublevel}
-                      </span>
-                      <h2 className="text-[18px] sm:text-[20px] font-semibold text-[#e2e2e2] truncate">
-                        Ch. {String(activeChapter.chapterNumber).padStart(2, '0')} ·{' '}
-                        {activeChapter.title}
-                      </h2>
-                    </div>
-                    <div className="flex items-baseline gap-3 text-[13px] tabular-nums shrink-0">
-                      <span className="text-[#e2e2e2] font-medium">
-                        {activeChapter.totalWords} words
-                      </span>
-                      <span className="text-[#9e8c8f]">
-                        {activeChapter.verbCount} verbs
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Gender Proportion Bar */}
-                  <div className="w-full h-1.5 rounded-full bg-[#2a2a2a] overflow-hidden flex gap-0.5 mb-3">
+                {/* Workspace Preview Panels */}
+                <div
+                  className={
+                    previewTab === 'split'
+                      ? 'grid grid-cols-1 md:grid-cols-12'
+                      : 'grid grid-cols-1'
+                  }
+                >
+                  {/* Learn View Preview */}
+                  {showLearnPanel && (
                     <div
-                      className="h-full bg-[#00a0aa] transition-[width] duration-200 ease-out"
-                      style={{ width: `${derPct}%` }}
-                    />
-                    <div
-                      className="h-full bg-[#ff4b89] transition-[width] duration-200 ease-out"
-                      style={{ width: `${diePct}%` }}
-                    />
-                    <div
-                      className="h-full bg-[#9e8c8f] transition-[width] duration-200 ease-out"
-                      style={{ width: `${dasPct}%` }}
-                    />
-                  </div>
+                      className={
+                        previewTab === 'split'
+                          ? 'md:col-span-7 p-5 sm:p-6 flex flex-col justify-between'
+                          : 'p-6 sm:p-7 flex flex-col justify-between'
+                      }
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-[12px] text-[#9e8d91]">
+                          <span className="tabular-nums truncate">
+                            Ch. {String(PREVIEW_LEARN_WORD.chapterNumber).padStart(2, '0')} ·{' '}
+                            {PREVIEW_LEARN_WORD.chapterTitle}
+                          </span>
+                          <span className="shrink-0">
+                            {PREVIEW_LEARN_WORD.partOfSpeech}
+                          </span>
+                        </div>
 
-                  <div className="flex flex-wrap items-center gap-5 text-[12px] tabular-nums">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#00a0aa]" />
-                      <span className="text-[#00dbe9] font-medium">der</span>
-                      <span className="text-[#9e8c8f]">{activeChapter.derCount}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#ff4b89]" />
-                      <span className="text-[#ffb1c3] font-medium">die</span>
-                      <span className="text-[#9e8c8f]">{activeChapter.dieCount}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#9e8c8f]" />
-                      <span className="text-[#e5e2e1] font-medium">das</span>
-                      <span className="text-[#9e8c8f]">{activeChapter.dasCount}</span>
-                    </div>
-                  </div>
-                </div>
+                        <div className="mt-4">
+                          <div className="flex flex-wrap items-baseline gap-2.5">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[12px] font-medium ${getPreviewArticleClasses(
+                                PREVIEW_LEARN_WORD.article
+                              )}`}
+                            >
+                              {PREVIEW_LEARN_WORD.article}
+                            </span>
+                            <h2 className="text-[26px] sm:text-[28px] leading-[1.18] font-semibold tracking-[-0.02em] text-[#e2e2e2]">
+                              {PREVIEW_LEARN_WORD.germanWord}
+                            </h2>
+                            <span className="text-[12px] text-[#9e8d91] tabular-nums">
+                              pl. {PREVIEW_LEARN_WORD.pluralForm}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-[15px] leading-[22px] text-[#d6c2c5]">
+                            {PREVIEW_LEARN_WORD.englishMeaning}
+                          </p>
+                        </div>
 
-                {/* 4-Row Authentic Word Sample Table */}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-[#e2e2e2]/[0.08] text-[12px] text-[#9e8c8f]">
-                        <th className="py-2.5 pl-5 sm:pl-6 pr-3 font-medium w-20">
-                          Article
-                        </th>
-                        <th className="py-2.5 px-3 font-medium">Word</th>
-                        <th className="py-2.5 px-3 font-medium hidden sm:table-cell">
-                          Forms
-                        </th>
-                        <th className="py-2.5 pl-3 pr-5 sm:pr-6 font-medium text-right">
-                          English
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#e2e2e2]/[0.08] text-[14px]">
-                      {activeChapter.samples.map((sample) => (
-                        <tr
-                          key={`${activeChapter.chapterNumber}-${sample.germanWord}`}
-                          className="hover:bg-[#e2e2e2]/[0.02] transition-colors duration-150"
+                        <div className="mt-4 rounded-lg bg-[#161616] border border-[#e2e2e2]/[0.07] px-3.5 py-3">
+                          <p className="text-[13px] leading-[19px] text-[#e2e2e2]">
+                            {PREVIEW_LEARN_WORD.exampleDe}
+                          </p>
+                          <p className="mt-1 text-[12px] leading-[17px] text-[#9e8d91]">
+                            {PREVIEW_LEARN_WORD.exampleEn}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 pt-3.5 border-t border-[#e2e2e2]/[0.06] flex items-center justify-between gap-2">
+                        <span className="text-[12px] leading-[16px] text-[#9e8d91] tabular-nums">
+                          {PREVIEW_LEARN_WORD.reviewMeta}
+                        </span>
+                        <span className="text-[12px] leading-[16px] text-[#9e8d91] tabular-nums">
+                          {PREVIEW_LEARN_WORD.sublevel}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* SM-2 Practice Queue Preview */}
+                  {showPracticePanel && (
+                    <div
+                      className={
+                        previewTab === 'split'
+                          ? 'md:col-span-5 p-5 sm:p-6 border-t md:border-t-0 md:border-l border-[#e2e2e2]/[0.08] bg-[#181818]/60 flex flex-col justify-between'
+                          : 'p-6 sm:p-7 bg-[#181818]/60 flex flex-col justify-between'
+                      }
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-[12px] tabular-nums">
+                          <span className="text-[#9e8d91] truncate">
+                            Practice · <span className="text-[#ffb1c3]">Due today</span> ·{' '}
+                            {practiceCorrectCount} / 4 correct
+                          </span>
+                          {practiceAnswered && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedArticle(null)}
+                              className="text-[12px] text-[#9e8d91] hover:text-[#e2e2e2] transition-colors duration-150 shrink-0"
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+
+                        <div
+                          className="mt-2.5 h-1 w-full rounded-full bg-[#2a2a2a] overflow-hidden"
+                          role="progressbar"
+                          aria-valuenow={practiceProgressPct}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label="Practice session progress"
                         >
-                          <td className="py-3 pl-5 sm:pl-6 pr-3 whitespace-nowrap">
-                            {sample.article ? (
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[12px] font-medium ${getSampleArticleClasses(sample.article)}`}
+                          <div
+                            className="h-full bg-[#ffb1c3] transition-[width] duration-150 ease-out"
+                            style={{ width: `${practiceProgressPct}%` }}
+                          />
+                        </div>
+
+                        <div className="mt-5">
+                          <div className="text-[12px] text-[#9e8d91]">
+                            Select the article
+                          </div>
+                          <div className="mt-1 flex items-baseline justify-between gap-2">
+                            <span className="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-[#e2e2e2]">
+                              {PREVIEW_PRACTICE_QUESTION.prompt}
+                            </span>
+                            <span className="text-[12px] text-[#9e8d91] tabular-nums shrink-0">
+                              Ch. {String(PREVIEW_PRACTICE_QUESTION.chapterNumber).padStart(2, '0')}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[12px] text-[#9e8d91]">
+                            {PREVIEW_PRACTICE_QUESTION.englishMeaning} · pl.{' '}
+                            {PREVIEW_PRACTICE_QUESTION.pluralForm}
+                          </div>
+                        </div>
+
+                        <div
+                          className="mt-4 space-y-2"
+                          role="group"
+                          aria-label="Article choices for Tisch"
+                        >
+                          {PREVIEW_PRACTICE_QUESTION.options.map((option, idx) => {
+                            const isSelected = selectedArticle === option;
+                            const isCorrectOption =
+                              option === PREVIEW_PRACTICE_QUESTION.correctArticle;
+
+                            let rowClasses =
+                              'bg-[#161616] border-[#e2e2e2]/[0.08] text-[#e2e2e2] hover:border-[#e2e2e2]/20';
+                            let statusLabel: string | null = null;
+
+                            if (practiceAnswered) {
+                              if (isCorrectOption) {
+                                rowClasses =
+                                  'bg-[#002f33]/75 border-[#00a0aa]/70 text-[#00dbe9]';
+                                statusLabel = isSelected ? 'Correct · +1d' : 'Answer';
+                              } else if (isSelected) {
+                                rowClasses =
+                                  'bg-[#93000a]/25 border-[#ffb4ab]/45 text-[#ffb4ab]';
+                                statusLabel = 'Review';
+                              } else {
+                                rowClasses =
+                                  'bg-[#161616]/60 border-[#e2e2e2]/[0.05] text-[#9e8d91]';
+                              }
+                            }
+
+                            return (
+                              <button
+                                key={option}
+                                type="button"
+                                onClick={() => setSelectedArticle(option)}
+                                aria-pressed={isSelected}
+                                className={`w-full px-3 py-2 rounded-lg border text-left flex items-center justify-between text-[13px] transition-colors duration-150 ${rowClasses}`}
                               >
-                                {sample.article}
-                              </span>
-                            ) : (
-                              <span className="text-[12px] text-[#9e8c8f]">—</span>
-                            )}
-                          </td>
-                          <td className="py-3 px-3 font-medium text-[#e2e2e2] whitespace-nowrap">
-                            {sample.germanWord}
-                          </td>
-                          <td className="py-3 px-3 text-[13px] text-[#9e8c8f] hidden sm:table-cell whitespace-nowrap">
-                            {formatSampleForms(sample)}
-                          </td>
-                          <td className="py-3 pl-3 pr-5 sm:pr-6 text-[13px] text-[#d6c2c5] text-right">
-                            {sample.englishMeaning}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                                <span className="flex items-center gap-2.5">
+                                  <span className="text-[12px] text-[#9e8d91] tabular-nums w-3">
+                                    {idx + 1}
+                                  </span>
+                                  <span className="font-medium">{option}</span>
+                                </span>
+                                {statusLabel && (
+                                  <span className="text-[11px] font-medium tabular-nums">
+                                    {statusLabel}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

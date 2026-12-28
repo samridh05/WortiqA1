@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, deleteWord, getWords } from '../api/client';
 import { AddWordModal } from '../components/AddWordModal';
 import type { ChapterResponse, PartOfSpeech, VocabWordResponse } from '../types/api';
+import { getLearnedReviewStatus } from '../utils/reviewStatus';
 
 export interface WordBankPageProps {
   chapters: ChapterResponse[];
@@ -384,6 +385,7 @@ export function WordBankPage({
                 ) : (
                   pageWords.map((word) => {
                     const article = word.article?.trim();
+                    const reviewStatus = getLearnedReviewStatus(word);
                     return (
                       <tr
                         key={word.id}
@@ -438,13 +440,24 @@ export function WordBankPage({
                           {word.correctCount} / {word.incorrectCount}
                         </td>
                         <td className="py-4 pl-4 pr-6 whitespace-nowrap">
-                          {word.isLearned ? (
-                            <span className="inline-flex items-center gap-2 text-xs text-[#e2e2e2]">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#00dbe9]" />
+                          {reviewStatus.isLearned ? (
+                            <span className="text-[12px] leading-4 text-[#9e8d91] tabular-nums">
                               Learned
+                              {reviewStatus.detail ? (
+                                <>
+                                  {' · '}
+                                  {reviewStatus.isDue ? (
+                                    <span className="text-[#00dbe9] font-medium">
+                                      {reviewStatus.detail}
+                                    </span>
+                                  ) : (
+                                    reviewStatus.detail
+                                  )}
+                                </>
+                              ) : null}
                             </span>
                           ) : (
-                            <span className="text-xs text-[#e5bcc4]/55">
+                            <span className="text-[12px] leading-4 text-[#9e8d91] tabular-nums">
                               Unlearned
                             </span>
                           )}

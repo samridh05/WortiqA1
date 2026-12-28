@@ -10,6 +10,7 @@ import { ChapterFilterStrip } from '../components/ChapterFilterStrip';
 import { GenderBadge } from '../components/GenderBadge';
 import { SpeakButton } from '../components/SpeakButton';
 import type { DailyWordResponse, VocabWordResponse } from '../types/api';
+import { getLearnedReviewStatus } from '../utils/reviewStatus';
 
 export interface LearnPageProps {
   selectedChapters: number[];
@@ -31,57 +32,6 @@ function extractErrorMessage(err: unknown): string {
     return err.message;
   }
   return 'An unexpected error occurred. Please try again.';
-}
-
-function formatLearnedDate(dateStr: string): string {
-  const trimmed = dateStr.trim();
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
-  if (!match) return trimmed;
-  const year = Number(match[1]);
-  const month = Number(match[2]) - 1;
-  const day = Number(match[3]);
-  const date = new Date(year, month, day);
-  if (Number.isNaN(date.getTime())) return trimmed;
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-const APP_TIMEZONE = 'Asia/Kolkata';
-
-function getAppTodayIso(): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: APP_TIMEZONE,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-}
-
-function formatReviewChipLabel(dateStr: string): string {
-  const trimmed = dateStr.trim();
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
-  if (!match) return `Next review: ${trimmed}`;
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  if (Number.isNaN(date.getTime())) return `Next review: ${trimmed}`;
-  if (trimmed <= getAppTodayIso()) {
-    return 'Due today';
-  }
-  const shortDate = date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
-  return `Due ${shortDate}`;
 }
 
 function LearnCardSkeleton() {
@@ -332,6 +282,7 @@ export function LearnPage({
   const hasExampleDe = Boolean(word?.exampleDe && word.exampleDe.trim().length > 0);
   const hasExampleEn = Boolean(word?.exampleEn && word.exampleEn.trim().length > 0);
   const hasExample = hasExampleDe || hasExampleEn;
+  const reviewStatus = word ? getLearnedReviewStatus(word) : null;
 
   return (
     <div className="w-full flex flex-col items-center pt-4 md:pt-8 pb-6">
@@ -523,35 +474,27 @@ export function LearnPage({
 
             {/* Metadata footer */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {word.isLearned ? (
-                  <>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#002f33] text-[#00dbe9] border border-[#00a0aa]/60">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#00dbe9]" />
-                      <span>
-                        Learned
-                        {word.learnedDate ? ` · ${formatLearnedDate(word.learnedDate)}` : ''}
-                      </span>
-                    </span>
-                    {word.nextReviewDate && (
-                      <span
-                        title={`Next review: ${word.nextReviewDate}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1b1b1b] text-[#7cf4ff] border border-[#00a0aa]/35"
-                      >
-                        <span className="material-symbols-outlined text-[13px] text-[#00dbe9]">
-                          schedule
+              {reviewStatus?.isLearned ? (
+                <span className="text-[12px] leading-4 text-[#9e8d91] tabular-nums">
+                  Learned
+                  {reviewStatus.detail ? (
+                    <>
+                      {' · '}
+                      {reviewStatus.isDue ? (
+                        <span className="text-[#00dbe9] font-medium">
+                          {reviewStatus.detail}
                         </span>
-                        <span>{formatReviewChipLabel(word.nextReviewDate)}</span>
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#1b1b1b] text-[#e5bcc4] border border-[#5c3f45]/40">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#e5bcc4]/70" />
-                    <span>Unlearned</span>
-                  </span>
-                )}
-              </div>
+                      ) : (
+                        reviewStatus.detail
+                      )}
+                    </>
+                  ) : null}
+                </span>
+              ) : (
+                <span className="text-[12px] leading-4 text-[#9e8d91] tabular-nums">
+                  Unlearned
+                </span>
+              )}
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#1b1b1b] text-[#e5bcc4] border border-[#5c3f45]/35">
