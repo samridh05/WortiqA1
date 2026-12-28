@@ -389,27 +389,32 @@ function AppShell() {
   );
 }
 
+const PUBLIC_ROUTE_PATHS: ReadonlySet<string> = new Set(['/', '/login']);
+
 function RouteTransitionGate() {
   const { pathname, search } = useLocation();
   const modeSuffix = search.includes('mode=') ? search : '';
   const routeKey = `${pathname}${modeSuffix}`;
   const isInitialMount = useRef(true);
-  const previousRouteKeyRef = useRef(routeKey);
+  const previousRouteRef = useRef({ key: routeKey, pathname });
   const timerRef = useRef<number | null>(null);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [transitionVariant, setTransitionVariant] = useState<
+    'fullscreen' | 'content' | null
+  >(null);
 
   useLayoutEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
-      previousRouteKeyRef.current = routeKey;
+      previousRouteRef.current = { key: routeKey, pathname };
       return;
     }
 
-    if (previousRouteKeyRef.current === routeKey) {
+    if (previousRouteRef.current.key === routeKey) {
       return;
     }
 
-    previousRouteKeyRef.current = routeKey;
+    const prevPath = previousRouteRef.current.pathname;
+    previousRouteRef.current = { key: routeKey, pathname };
 
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
@@ -422,14 +427,17 @@ function RouteTransitionGate() {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReducedMotion) {
-      setIsTransitioning(false);
+      setTransitionVariant(null);
       return;
     }
 
-    setIsTransitioning(true);
+    const bothAuthenticatedRoutes =
+      !PUBLIC_ROUTE_PATHS.has(prevPath) && !PUBLIC_ROUTE_PATHS.has(pathname);
+
+    setTransitionVariant(bothAuthenticatedRoutes ? 'content' : 'fullscreen');
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
-      setIsTransitioning(false);
+      setTransitionVariant(null);
     }, ROUTE_TRANSITION_DURATION_MS);
 
     return () => {
@@ -438,13 +446,13 @@ function RouteTransitionGate() {
         timerRef.current = null;
       }
     };
-  }, [routeKey]);
+  }, [pathname, routeKey]);
 
-  if (!isTransitioning) {
+  if (!transitionVariant) {
     return null;
   }
 
-  return <SkeletonShell overlay />;
+  return <SkeletonShell overlay variant={transitionVariant} />;
 }
 
 export default function App() {
