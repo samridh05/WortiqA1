@@ -582,10 +582,7 @@ export function WordBankPage({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#93000a] border border-[#ffb4ab]/40 text-[#ffb4ab] hover:bg-[#a80f19] text-sm font-semibold transition-colors disabled:opacity-50"
               >
                 {deletingId !== null ? (
-                  <>
-                    <span className="w-4 h-4 rounded-full border-2 border-[#ffb4ab]/30 border-t-[#ffb4ab] animate-spin" />
-                    <span>Deleting…</span>
-                  </>
+                  <span>Deleting…</span>
                 ) : (
                   <>
                     <span className="material-symbols-outlined text-[18px]">

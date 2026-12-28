@@ -6,6 +6,7 @@ import {
   resetPassword,
   verifyOtp,
 } from '../api/client';
+import { SkeletonShell } from '../components/SkeletonShell';
 import { useAuth } from '../context/AuthContext';
 
 type AuthMode = 'login' | 'register' | 'reset';
@@ -208,23 +209,7 @@ export function AuthPage(): JSX.Element {
   }, [showGoogleSection, loading, user]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#131313] text-[#e2e2e2] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/wortiq-logo.png"
-              alt="WortiqA1"
-              className="w-7 h-7 rounded-lg object-cover border border-white/10 shrink-0"
-            />
-            <span className="text-xl font-semibold tracking-tight text-[#e2e2e2]">
-              WortiqA1
-            </span>
-          </div>
-          <div className="w-7 h-7 rounded-full border-2 border-[#5c3f45]/50 border-t-[#ffb1c3] animate-spin" />
-        </div>
-      </div>
-    );
+    return <SkeletonShell />;
   }
 
   if (user) {
@@ -618,12 +603,9 @@ export function AuthPage(): JSX.Element {
                       className="w-full rounded-lg bg-[#ffb1c3] text-[#521f2e] hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed py-2.5 px-4 font-semibold text-[14px] flex items-center justify-center gap-2 transition-[filter] duration-150"
                     >
                       {submitting ? (
-                        <>
-                          <span className="w-4 h-4 rounded-full border-2 border-[#66002c]/30 border-t-[#66002c] animate-spin" />
-                          <span>
-                            {mode === 'login' ? 'Signing in...' : 'Creating account...'}
-                          </span>
-                        </>
+                        <span>
+                          {mode === 'login' ? 'Signing in...' : 'Creating account...'}
+                        </span>
                       ) : (
                         <span>
                           {mode === 'login' ? 'Sign in' : 'Create account'}
@@ -857,16 +839,13 @@ export function AuthPage(): JSX.Element {
                       className="w-full rounded-lg bg-[#ffb1c3] text-[#521f2e] hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed py-2.5 px-4 font-semibold text-[14px] flex items-center justify-center gap-2 transition-[filter] duration-150"
                     >
                       {submitting ? (
-                        <>
-                          <span className="w-4 h-4 rounded-full border-2 border-[#66002c]/30 border-t-[#66002c] animate-spin" />
-                          <span>
-                            {resetStep === 'email'
-                              ? 'Sending code...'
-                              : resetStep === 'otp'
-                                ? 'Verifying...'
-                                : 'Updating password...'}
-                          </span>
-                        </>
+                        <span>
+                          {resetStep === 'email'
+                            ? 'Sending code...'
+                            : resetStep === 'otp'
+                              ? 'Verifying...'
+                              : 'Updating password...'}
+                        </span>
                       ) : (
                         <span>
                           {resetStep === 'email'

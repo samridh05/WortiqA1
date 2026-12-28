@@ -2,12 +2,15 @@ package com.netzwerk.vocab.controller;
 
 import com.netzwerk.vocab.dto.AuthResponse;
 import com.netzwerk.vocab.dto.AuthUserResponse;
+import com.netzwerk.vocab.dto.ChangePasswordRequest;
+import com.netzwerk.vocab.dto.ChangePasswordResponse;
 import com.netzwerk.vocab.dto.ErrorResponse;
 import com.netzwerk.vocab.dto.ForgotPasswordRequest;
 import com.netzwerk.vocab.dto.GoogleAuthRequest;
 import com.netzwerk.vocab.dto.LoginRequest;
 import com.netzwerk.vocab.dto.RegisterRequest;
 import com.netzwerk.vocab.dto.ResetPasswordRequest;
+import com.netzwerk.vocab.dto.UpdateProfileRequest;
 import com.netzwerk.vocab.dto.VerifyOtpRequest;
 import com.netzwerk.vocab.security.CurrentUserService;
 import com.netzwerk.vocab.service.AuthService;
@@ -20,6 +23,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -87,6 +91,16 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<AuthUserResponse> me() {
         return ResponseEntity.ok(authService.me(currentUserService.getCurrentUserId()));
+    }
+
+    @PutMapping("/profile")
+    public ResponseEntity<AuthUserResponse> updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
+        return ResponseEntity.ok(authService.updateProfile(currentUserService.getCurrentUserId(), request));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<ChangePasswordResponse> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        return ResponseEntity.ok(authService.changePassword(currentUserService.getCurrentUserId(), request));
     }
 
     @ExceptionHandler(BadCredentialsException.class)

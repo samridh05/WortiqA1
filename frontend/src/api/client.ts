@@ -4,6 +4,8 @@ import type {
   AiExplainResponse,
   AuthResponse,
   AuthUserResponse,
+  ChangePasswordRequest,
+  ChangePasswordResponse,
   ChapterResponse,
   CreateWordRequest,
   DailyWordResponse,
@@ -21,6 +23,7 @@ import type {
   ResetPasswordRequest,
   StatsResponse,
   StudyGroupMemberStatsResponse,
+  UpdateProfileRequest,
   VerifyOtpRequest,
   VocabWordResponse,
 } from '../types/api';
@@ -206,6 +209,22 @@ export function loginWithGoogle(payload: GoogleAuthRequest): Promise<AuthRespons
 
 export function getMe(signal?: AbortSignal): Promise<AuthUserResponse> {
   return request<AuthUserResponse>('/auth/me', signal ? { signal } : undefined);
+}
+
+export function updateProfile(payload: UpdateProfileRequest): Promise<AuthUserResponse> {
+  return request<AuthUserResponse>('/auth/profile', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function changePassword(
+  payload: ChangePasswordRequest
+): Promise<ChangePasswordResponse> {
+  return request<ChangePasswordResponse>('/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
 
 export function getChapters(signal?: AbortSignal): Promise<ChapterResponse[]> {

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import {
   ApiError,
   getDailyWord,
@@ -12,14 +20,24 @@ import { SpeakButton } from '../components/SpeakButton';
 import type { DailyWordResponse, VocabWordResponse } from '../types/api';
 import { getLearnedReviewStatus } from '../utils/reviewStatus';
 
+export type LearnWordSource = 'daily' | 'random';
+
+export interface LearnSessionState {
+  hasStarted: boolean;
+  word: VocabWordResponse | null;
+  wordSource: LearnWordSource;
+  isAllLearned: boolean;
+  loadedChaptersKey: string | null;
+}
+
 export interface LearnPageProps {
+  session: LearnSessionState;
+  onSessionChange: Dispatch<SetStateAction<LearnSessionState>>;
   selectedChapters: number[];
   onChaptersChange: (chapters: number[]) => void;
   onGoToPractice: () => void;
   onWordChanged?: () => void;
 }
-
-type WordSource = 'daily' | 'random';
 
 function extractErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
@@ -32,6 +50,16 @@ function extractErrorMessage(err: unknown): string {
     return err.message;
   }
   return 'An unexpected error occurred. Please try again.';
+}
+
+function formatChapterScopeSummary(chapters: number[]): string {
+  if (chapters.length === 0) {
+    return 'All 12 chapters from Netzwerk neu A1';
+  }
+  if (chapters.length === 1) {
+    return `Chapter ${String(chapters[0]).padStart(2, '0')} from Netzwerk neu A1`;
+  }
+  return `Chapters ${chapters.map((n) => String(n).padStart(2, '0')).join(', ')} from Netzwerk neu A1`;
 }
 
 function LearnCardSkeleton() {
@@ -72,24 +100,23 @@ function LearnCardSkeleton() {
 }
 
 export function LearnPage({
+  session,
+  onSessionChange,
   selectedChapters,
   onChaptersChange,
   onGoToPractice,
   onWordChanged,
 }: LearnPageProps): JSX.Element {
-  const [word, setWord] = useState<VocabWordResponse | null>(null);
-  const [wordSource, setWordSource] = useState<WordSource>('daily');
-  const [isAllLearned, setIsAllLearned] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const { hasStarted, word, wordSource, isAllLearned, loadedChaptersKey } = session;
+
+  const [isLoading, setIsLoading] = useState(false);
   const [isFetchingRandom, setIsFetchingRandom] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const requestIdRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const transitionTimerRef = useRef<number | null>(null);
 
   const chaptersKey = useMemo(
     () =>
@@ -104,75 +131,62 @@ export function LearnPage({
     [chaptersKey]
   );
 
-  const clearTransitionTimer = useCallback(() => {
-    if (transitionTimerRef.current !== null) {
-      window.clearTimeout(transitionTimerRef.current);
-      transitionTimerRef.current = null;
-    }
-  }, []);
-
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
       requestIdRef.current += 1;
-      clearTransitionTimer();
     };
-  }, [clearTransitionTimer]);
+  }, []);
 
   const applyWordPayload = useCallback(
-    (data: DailyWordResponse, source: WordSource, animate: boolean) => {
+    (data: DailyWordResponse, source: LearnWordSource, targetChaptersKey: string) => {
       if (data.status === 'ALL_LEARNED' || !data.word) {
-        setIsAllLearned(true);
-        setWord(null);
-        setWordSource(source);
-        setIsTransitioning(false);
+        onSessionChange({
+          hasStarted: true,
+          word: null,
+          wordSource: source,
+          isAllLearned: true,
+          loadedChaptersKey: targetChaptersKey,
+        });
         return;
       }
 
-      const nextWord = data.word;
-      if (animate) {
-        clearTransitionTimer();
-        setIsTransitioning(true);
-        transitionTimerRef.current = window.setTimeout(() => {
-          setIsAllLearned(false);
-          setWord(nextWord);
-          setWordSource(source);
-          setIsTransitioning(false);
-          transitionTimerRef.current = null;
-        }, 160);
-      } else {
-        setIsAllLearned(false);
-        setWord(nextWord);
-        setWordSource(source);
-        setIsTransitioning(false);
-      }
+      onSessionChange({
+        hasStarted: true,
+        word: data.word,
+        wordSource: source,
+        isAllLearned: false,
+        loadedChaptersKey: targetChaptersKey,
+      });
     },
-    [clearTransitionTimer]
+    [onSessionChange]
   );
 
   const fetchDaily = useCallback(
-    async (chapters: number[]) => {
+    async (chapters: number[], targetChaptersKey: string) => {
       abortControllerRef.current?.abort();
       const controller = new AbortController();
       abortControllerRef.current = controller;
       const reqId = ++requestIdRef.current;
-      clearTransitionTimer();
       setIsLoading(true);
       setIsFetchingRandom(false);
       setIsMutating(false);
-      setIsTransitioning(false);
       setLoadError(null);
       setActionError(null);
 
       try {
         const data = await getDailyWord(chapters, controller.signal);
         if (requestIdRef.current !== reqId) return;
-        applyWordPayload(data, 'daily', false);
+        applyWordPayload(data, 'daily', targetChaptersKey);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         if (requestIdRef.current !== reqId) return;
-        setWord(null);
-        setIsAllLearned(false);
+        onSessionChange((prev) => ({
+          ...prev,
+          hasStarted: true,
+          word: null,
+          isAllLearned: false,
+        }));
         setLoadError(extractErrorMessage(err));
       } finally {
         if (requestIdRef.current === reqId) {
@@ -180,12 +194,31 @@ export function LearnPage({
         }
       }
     },
-    [applyWordPayload, clearTransitionTimer]
+    [applyWordPayload, onSessionChange]
   );
 
+  // Only auto-fetch when the session is already started and either no word is loaded
+  // for this scope yet (e.g., deep link from Chapters) or chapter filter changed.
   useEffect(() => {
-    void fetchDaily(normalizedChapters);
-  }, [fetchDaily, normalizedChapters]);
+    if (!hasStarted) return;
+    if (loadedChaptersKey === chaptersKey && (word !== null || isAllLearned)) {
+      return;
+    }
+    void fetchDaily(normalizedChapters, chaptersKey);
+  }, [
+    hasStarted,
+    loadedChaptersKey,
+    chaptersKey,
+    word,
+    isAllLearned,
+    normalizedChapters,
+    fetchDaily,
+  ]);
+
+  const handleStartLearning = () => {
+    onSessionChange((prev) => ({ ...prev, hasStarted: true }));
+    void fetchDaily(normalizedChapters, chaptersKey);
+  };
 
   const handleMarkLearned = async () => {
     if (!word || word.isLearned || isMutating || isLoading || isFetchingRandom) return;
@@ -198,7 +231,10 @@ export function LearnPage({
     try {
       const updated = await markWordLearned(targetWord.id);
       if (requestIdRef.current !== reqId) return;
-      setWord(updated);
+      onSessionChange((prev) => ({
+        ...prev,
+        word: updated,
+      }));
       onWordChanged?.();
     } catch (err) {
       if (requestIdRef.current !== reqId) return;
@@ -224,7 +260,7 @@ export function LearnPage({
     try {
       const data = await getRandomWord(normalizedChapters, excludeId, controller.signal);
       if (requestIdRef.current !== reqId) return;
-      applyWordPayload(data, 'random', true);
+      applyWordPayload(data, 'random', chaptersKey);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       if (requestIdRef.current !== reqId) return;
@@ -236,47 +272,7 @@ export function LearnPage({
     }
   };
 
-  const isBusy = isLoading || isFetchingRandom || isMutating || isTransitioning;
-
-  const shortcutStateRef = useRef({
-    canAct: false,
-    canMarkLearned: false,
-    handleMarkLearned,
-    handleNextRandom,
-  });
-  const canAct = !isBusy && !loadError && !isAllLearned && word !== null;
-  shortcutStateRef.current = {
-    canAct,
-    canMarkLearned: canAct && !word.isLearned,
-    handleMarkLearned,
-    handleNextRandom,
-  };
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      const target = e.target;
-      if (target instanceof HTMLElement) {
-        const tag = target.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) {
-          return;
-        }
-      }
-      if (!shortcutStateRef.current.canAct) return;
-      const key = e.key.toLowerCase();
-      if (key === 'l') {
-        if (shortcutStateRef.current.canMarkLearned) {
-          e.preventDefault();
-          void shortcutStateRef.current.handleMarkLearned();
-        }
-      } else if (key === 'r') {
-        e.preventDefault();
-        void shortcutStateRef.current.handleNextRandom();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  const isBusy = isLoading || isFetchingRandom || isMutating;
   const hasPlural = Boolean(word?.pluralForm && word.pluralForm.trim().length > 0);
   const hasVerbForms = Boolean(word?.verbForms && word.verbForms.trim().length > 0);
   const hasExampleDe = Boolean(word?.exampleDe && word.exampleDe.trim().length > 0);
@@ -293,32 +289,51 @@ export function LearnPage({
         />
       </section>
 
-      {isLoading ? (
+      {!hasStarted ? (
+        <section
+          aria-label="Start Learning"
+          className="w-full max-w-[760px] rounded-2xl bg-[#1c1b1b] border border-[#e2e2e2]/[0.08] p-8 md:p-12 text-center flex flex-col items-center"
+        >
+          <span className="text-xs font-medium text-[#00dbe9] tracking-wide">
+            Daily Vocabulary Session
+          </span>
+          <h1 className="mt-3 font-sans text-2xl md:text-3xl font-semibold tracking-tight text-[#e2e2e2]">
+            Ready to learn today&apos;s German words?
+          </h1>
+          <p className="mt-2.5 text-sm md:text-base text-[#d6c2c5] max-w-md">
+            Selected scope: {formatChapterScopeSummary(normalizedChapters)}. Click
+            below when you&apos;re ready to reveal your word of the day.
+          </p>
+          <button
+            type="button"
+            onClick={handleStartLearning}
+            className="mt-7 cta-primary px-7 py-3 rounded-full text-sm font-semibold inline-flex items-center gap-2"
+          >
+            <span>Start Learning</span>
+          </button>
+        </section>
+      ) : isLoading ? (
         <LearnCardSkeleton />
       ) : loadError ? (
         <section
           role="alert"
-          className="error-container w-full max-w-[760px] rounded-[32px] p-8 md:p-10 text-center bg-[#1f1f1f]/75 border border-[#93000a]/80 backdrop-blur-2xl"
-          style={{
-            boxShadow:
-              '0 0 24px rgba(147, 0, 10, 0.28), 0 24px 48px -12px rgba(0, 0, 0, 0.65)',
-          }}
+          className="error-container w-full max-w-[760px] rounded-[32px] p-8 md:p-10 text-center bg-[#1f1f1f]/75 border border-[#93000a]/80"
         >
           <div className="w-14 h-14 mx-auto mb-5 rounded-full bg-[#93000a]/30 border border-[#ffb4ab]/35 flex items-center justify-center">
             <span className="material-symbols-outlined text-[28px] text-[#ffb4ab]">
               error
             </span>
           </div>
-          <h1 className="font-space text-2xl font-bold text-[#e2e2e2] mb-2">
+          <h1 className="font-sans text-2xl font-bold text-[#e2e2e2] mb-2">
             Could not load study word
           </h1>
-          <p className="font-inter text-sm md:text-base text-[#ffb4ab] max-w-md mx-auto mb-7">
+          <p className="font-sans text-sm md:text-base text-[#ffb4ab] max-w-md mx-auto mb-7">
             {loadError}
           </p>
           <button
             type="button"
-            onClick={() => void fetchDaily(normalizedChapters)}
-            className="cta-primary px-7 py-3 rounded-full text-sm font-bold inline-flex items-center gap-2 active:scale-95"
+            onClick={() => void fetchDaily(normalizedChapters, chaptersKey)}
+            className="cta-primary px-7 py-3 rounded-full text-sm font-semibold inline-flex items-center gap-2"
           >
             <span className="material-symbols-outlined text-[18px]">refresh</span>
             <span>Try Again</span>
@@ -329,22 +344,22 @@ export function LearnPage({
           aria-label="All words learned"
           className="w-full max-w-[760px] hero-glass p-8 md:p-12 text-center"
         >
-          <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-[#002f33] border border-[#00a0aa]/70 flex items-center justify-center cyan-glow">
+          <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-[#002f33] border border-[#00a0aa]/70 flex items-center justify-center">
             <span className="material-symbols-outlined text-[34px] text-[#00dbe9]">
               check_circle
             </span>
           </div>
-          <h1 className="font-space text-3xl md:text-4xl font-bold tracking-tight text-[#e2e2e2] mb-3">
+          <h1 className="font-sans text-3xl md:text-4xl font-bold tracking-tight text-[#e2e2e2] mb-3">
             All caught up
           </h1>
-          <p className="font-inter text-base md:text-lg text-[#e5bcc4] max-w-md mx-auto mb-8">
+          <p className="font-sans text-base md:text-lg text-[#e5bcc4] max-w-md mx-auto mb-8">
             All words in the selected chapters are already learned.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={onGoToPractice}
-              className="cta-primary px-8 py-3.5 rounded-full text-sm font-bold inline-flex items-center gap-2 active:scale-95"
+              className="cta-primary px-8 py-3.5 rounded-full text-sm font-semibold inline-flex items-center gap-2"
             >
               <span className="material-symbols-outlined text-[20px]">bolt</span>
               <span>Go to Practice</span>
@@ -353,7 +368,7 @@ export function LearnPage({
               <button
                 type="button"
                 onClick={() => onChaptersChange([])}
-                className="cta-secondary px-6 py-3.5 rounded-full text-sm font-medium inline-flex items-center gap-2 active:scale-95"
+                className="cta-secondary px-6 py-3.5 rounded-full text-sm font-medium inline-flex items-center gap-2"
               >
                 <span>Show All Chapters</span>
               </button>
@@ -365,9 +380,7 @@ export function LearnPage({
           <section
             key={word.id}
             aria-label="Vocabulary Study Card"
-            className={`w-full max-w-[760px] hero-glass p-8 md:p-10 transition-opacity duration-150 ease-out ${
-              isTransitioning ? 'opacity-0' : 'opacity-100'
-            }`}
+            className="w-full max-w-[760px] hero-glass p-8 md:p-10"
           >
             {/* Header pills */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
@@ -385,7 +398,7 @@ export function LearnPage({
                     Custom
                   </span>
                 )}
-                <span className="px-3 py-1 rounded-full text-[11px] font-space font-semibold tracking-wider bg-[#1b1b1b] text-[#e5bcc4] border border-[#5c3f45]/40">
+                <span className="px-3 py-1 rounded-full text-[11px] font-sans font-semibold tracking-wider bg-[#1b1b1b] text-[#e5bcc4] border border-[#5c3f45]/40">
                   {word.partOfSpeech}
                 </span>
               </div>
@@ -395,7 +408,7 @@ export function LearnPage({
             <div className={hasExample ? 'mb-7' : 'mb-8'}>
               <div className="flex flex-wrap items-center gap-3.5 mb-3">
                 <GenderBadge article={word.article} size="lg" />
-                <h1 className="font-space text-[36px] md:text-[48px] font-bold leading-tight tracking-tight text-[#e2e2e2] break-words">
+                <h1 className="font-sans text-[36px] md:text-[48px] font-bold leading-tight tracking-tight text-[#e2e2e2] break-words">
                   {word.germanWord}
                 </h1>
                 <SpeakButton
@@ -417,14 +430,14 @@ export function LearnPage({
 
               {hasVerbForms && (
                 <div className="mb-4">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-space font-medium bg-[#1b1b1b] text-[#00dbe9] border border-[#00a0aa]/40">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-sans font-medium bg-[#1b1b1b] text-[#00dbe9] border border-[#00a0aa]/40">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#00dbe9]/80" />
                     {word.verbForms}
                   </span>
                 </div>
               )}
 
-              <p className="font-inter text-[24px] leading-snug font-normal text-[#e5bcc4]">
+              <p className="font-sans text-[24px] leading-snug font-normal text-[#e5bcc4]">
                 {word.englishMeaning}
               </p>
             </div>
@@ -438,7 +451,7 @@ export function LearnPage({
                       hasExampleEn ? 'mb-1.5' : ''
                     }`}
                   >
-                    <p className="font-inter text-base md:text-lg font-medium text-[#e2e2e2]">
+                    <p className="font-sans text-base md:text-lg font-medium text-[#e2e2e2]">
                       {word.exampleDe}
                     </p>
                     <SpeakButton
@@ -449,7 +462,7 @@ export function LearnPage({
                   </div>
                 )}
                 {hasExampleEn && (
-                  <p className="font-inter text-sm md:text-base text-[#e5bcc4]">
+                  <p className="font-sans text-sm md:text-base text-[#e5bcc4]">
                     {word.exampleEn}
                   </p>
                 )}
@@ -461,9 +474,9 @@ export function LearnPage({
                 <AiExampleButton
                   wordId={word.id}
                   onGenerated={(exampleDe, exampleEn) =>
-                    setWord((prev) =>
-                      prev && prev.id === word.id
-                        ? { ...prev, exampleDe, exampleEn }
+                    onSessionChange((prev) =>
+                      prev.word && prev.word.id === word.id
+                        ? { ...prev, word: { ...prev.word, exampleDe, exampleEn } }
                         : prev
                     )
                   }
@@ -497,7 +510,7 @@ export function LearnPage({
               )}
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#1b1b1b] text-[#e5bcc4] border border-[#5c3f45]/35">
+                <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#1b1b1b] text-[#e5bcc4] border border-[#5c3f45]/35 tabular-nums">
                   <span className="text-[#00dbe9] font-semibold">
                     {word.correctCount}
                   </span>{' '}
@@ -528,19 +541,12 @@ export function LearnPage({
                 type="button"
                 disabled={isBusy}
                 onClick={() => void handleMarkLearned()}
-                className="cta-primary px-7 py-3.5 rounded-full text-sm font-bold inline-flex items-center gap-2"
+                className="cta-primary px-7 py-3.5 rounded-full text-sm font-semibold inline-flex items-center gap-2"
               >
-                <span
-                  className={`material-symbols-outlined text-[20px] ${
-                    isMutating ? 'animate-spin' : ''
-                  }`}
-                >
-                  {isMutating ? 'progress_activity' : 'check'}
+                <span className="material-symbols-outlined text-[20px]">
+                  check
                 </span>
                 <span>{isMutating ? 'Saving...' : 'Mark as Learned'}</span>
-                <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-[#66002c]/15 border border-[#66002c]/25 text-[10px] font-space font-bold text-[#66002c] leading-none">
-                  L
-                </kbd>
               </button>
             )}
 
@@ -554,9 +560,6 @@ export function LearnPage({
                 shuffle
               </span>
               <span>{isFetchingRandom ? 'Loading...' : 'Next Random Word'}</span>
-              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-[#0e0e0e]/80 border border-[#5c3f45]/50 text-[10px] font-space font-medium text-[#e5bcc4] leading-none">
-                R
-              </kbd>
             </button>
           </div>
 

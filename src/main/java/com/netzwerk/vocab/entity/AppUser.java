@@ -15,7 +15,8 @@ import java.time.LocalDateTime;
         name = "users",
         uniqueConstraints = {
                 @UniqueConstraint(name = "uk_users_email", columnNames = {"email"}),
-                @UniqueConstraint(name = "uk_users_google_sub", columnNames = {"google_sub"})
+                @UniqueConstraint(name = "uk_users_google_sub", columnNames = {"google_sub"}),
+                @UniqueConstraint(name = "uk_users_username", columnNames = {"username"})
         }
 )
 public class AppUser {
@@ -29,6 +30,9 @@ public class AppUser {
 
     @Column(name = "display_name", nullable = false, length = 100)
     private String displayName;
+
+    @Column(name = "username", nullable = true, length = 30)
+    private String username;
 
     @Column(name = "password_hash", nullable = true, length = 255)
     private String passwordHash;
@@ -75,6 +79,14 @@ public class AppUser {
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getPasswordHash() {

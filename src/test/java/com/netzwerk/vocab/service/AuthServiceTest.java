@@ -2,10 +2,14 @@ package com.netzwerk.vocab.service;
 
 import com.netzwerk.vocab.dto.AuthResponse;
 import com.netzwerk.vocab.dto.AuthUserResponse;
+import com.netzwerk.vocab.dto.ChangePasswordRequest;
+import com.netzwerk.vocab.dto.ChangePasswordResponse;
 import com.netzwerk.vocab.dto.GoogleAuthRequest;
 import com.netzwerk.vocab.dto.LoginRequest;
 import com.netzwerk.vocab.dto.RegisterRequest;
+import com.netzwerk.vocab.dto.UpdateProfileRequest;
 import com.netzwerk.vocab.entity.AppUser;
+import com.netzwerk.vocab.exception.BadRequestException;
 import com.netzwerk.vocab.exception.DuplicateWordException;
 import com.netzwerk.vocab.exception.ResourceNotFoundException;
 import com.netzwerk.vocab.repository.UserRepository;
@@ -63,6 +67,7 @@ class AuthServiceTest {
     @Test
     void registerValidNormalizesEmailSetsLocalProviderAndReturnsTokenWithoutInviteCode() {
         when(userRepository.existsByEmailIgnoreCase("alice@example.com")).thenReturn(false);
+        when(userRepository.existsByUsernameIgnoreCase("alice")).thenReturn(false);
         when(passwordEncoder.encode("password123")).thenReturn("$2a$encoded");
         when(userRepository.save(any(AppUser.class))).thenAnswer(inv -> {
             AppUser u = inv.getArgument(0);
@@ -79,11 +84,14 @@ class AuthServiceTest {
         assertThat(response.user().id()).isEqualTo(7L);
         assertThat(response.user().email()).isEqualTo("alice@example.com");
         assertThat(response.user().displayName()).isEqualTo("Alice");
+        assertThat(response.user().username()).isEqualTo("alice");
+        assertThat(response.user().hasPassword()).isTrue();
 
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
         verify(userRepository).save(captor.capture());
         assertThat(captor.getValue().getEmail()).isEqualTo("alice@example.com");
         assertThat(captor.getValue().getDisplayName()).isEqualTo("Alice");
+        assertThat(captor.getValue().getUsername()).isEqualTo("alice");
         assertThat(captor.getValue().getPasswordHash()).isEqualTo("$2a$encoded");
         assertThat(captor.getValue().getAuthProvider()).isEqualTo("LOCAL");
         assertThat(captor.getValue().getCreatedAt()).isEqualTo(NOW);
@@ -104,6 +112,7 @@ class AuthServiceTest {
     void loginValidReturnsTokenAndNormalizedEmailUser() {
         AppUser user = new AppUser("alice@example.com", "Alice", "$2a$hash", NOW);
         user.setId(1L);
+        user.setUsername("alice");
         when(userRepository.findByEmailIgnoreCase("alice@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password123", "$2a$hash")).thenReturn(true);
 
@@ -111,7 +120,9 @@ class AuthServiceTest {
 
         assertThat(response.token()).isNotBlank();
         assertThat(jwtService.parseUserId(response.token())).isEqualTo(1L);
-        assertThat(response.user()).isEqualTo(new AuthUserResponse(1L, "alice@example.com", "Alice"));
+        assertThat(response.user()).isEqualTo(
+                new AuthUserResponse(1L, "alice@example.com", "Alice", "alice", "LOCAL", true, NOW)
+        );
     }
 
     @Test
@@ -192,6 +203,7 @@ class AuthServiceTest {
     void loginWithGoogleReturnsExistingGoogleSubUserWithoutSaving() {
         AppUser existingGoogle = new AppUser("bob@example.com", "Bob", null, NOW.minusDays(5));
         existingGoogle.setId(3L);
+        existingGoogle.setUsername("bob");
         existingGoogle.setAuthProvider("GOOGLE");
         existingGoogle.setGoogleSub("sub-bob");
 
@@ -202,7 +214,9 @@ class AuthServiceTest {
         AuthResponse response = authService.loginWithGoogle(new GoogleAuthRequest("id-token-bob"));
 
         assertThat(jwtService.parseUserId(response.token())).isEqualTo(3L);
-        assertThat(response.user()).isEqualTo(new AuthUserResponse(3L, "bob@example.com", "Bob"));
+        assertThat(response.user()).isEqualTo(
+                new AuthUserResponse(3L, "bob@example.com", "Bob", "bob", "GOOGLE", false, NOW.minusDays(5))
+        );
         verify(userRepository, never()).save(any());
     }
 
@@ -210,10 +224,86 @@ class AuthServiceTest {
     void meReturnsUserWhenFoundAndThrowsResourceNotFoundWhenMissing() {
         AppUser user = new AppUser("alice@example.com", "Alice", "$2a$hash", NOW);
         user.setId(42L);
+        user.setUsername("alice");
         when(userRepository.findById(42L)).thenReturn(Optional.of(user));
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThat(authService.me(42L)).isEqualTo(new AuthUserResponse(42L, "alice@example.com", "Alice"));
+        assertThat(authService.me(42L)).isEqualTo(
+                new AuthUserResponse(42L, "alice@example.com", "Alice", "alice", "LOCAL", true, NOW)
+        );
         assertThatThrownBy(() -> authService.me(99L)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void updateProfileUpdatesDisplayNameAndNormalizesUsername() {
+        AppUser user = new AppUser("alice@example.com", "Alice", "$2a$hash", NOW);
+        user.setId(10L);
+        user.setUsername("alice");
+        when(userRepository.findById(10L)).thenReturn(Optional.of(user));
+        when(userRepository.existsByUsernameIgnoreCaseAndIdNot("alice_de", 10L)).thenReturn(false);
+        when(userRepository.save(any(AppUser.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthUserResponse updated = authService.updateProfile(
+                10L,
+                new UpdateProfileRequest("  Alice Meyer  ", "  Alice_DE ")
+        );
+
+        assertThat(updated.displayName()).isEqualTo("Alice Meyer");
+        assertThat(updated.username()).isEqualTo("alice_de");
+    }
+
+    @Test
+    void updateProfileRejectsDuplicateUsername() {
+        AppUser user = new AppUser("alice@example.com", "Alice", "$2a$hash", NOW);
+        user.setId(10L);
+        user.setUsername("alice");
+        when(userRepository.findById(10L)).thenReturn(Optional.of(user));
+        when(userRepository.existsByUsernameIgnoreCaseAndIdNot("samridh", 10L)).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.updateProfile(
+                10L,
+                new UpdateProfileRequest("Alice", "Samridh")
+        )).isInstanceOf(DuplicateWordException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePasswordVerifiesCurrentPasswordAndAllowsGoogleUserToSetPassword() {
+        AppUser localUser = new AppUser("alice@example.com", "Alice", "$2a$old", NOW);
+        localUser.setId(1L);
+        localUser.setUsername("alice");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(localUser));
+        when(passwordEncoder.matches("wrongpass", "$2a$old")).thenReturn(false);
+        when(passwordEncoder.matches("oldpass123", "$2a$old")).thenReturn(true);
+        when(passwordEncoder.encode("newpass123")).thenReturn("$2a$new");
+        when(userRepository.save(any(AppUser.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThatThrownBy(() -> authService.changePassword(
+                1L,
+                new ChangePasswordRequest("wrongpass", "newpass123")
+        )).isInstanceOf(BadRequestException.class);
+
+        ChangePasswordResponse localRes = authService.changePassword(
+                1L,
+                new ChangePasswordRequest("oldpass123", "newpass123")
+        );
+        assertThat(localRes.user().hasPassword()).isTrue();
+        assertThat(localUser.getPasswordHash()).isEqualTo("$2a$new");
+
+        AppUser googleUser = new AppUser("g@example.com", "Gina", null, NOW);
+        googleUser.setId(2L);
+        googleUser.setUsername("gina");
+        googleUser.setAuthProvider("GOOGLE");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(googleUser));
+        when(passwordEncoder.encode("setpass123")).thenReturn("$2a$set");
+
+        ChangePasswordResponse googleRes = authService.changePassword(
+                2L,
+                new ChangePasswordRequest(null, "setpass123")
+        );
+        assertThat(googleRes.user().hasPassword()).isTrue();
+        assertThat(googleRes.user().authProvider()).isEqualTo("BOTH");
+        assertThat(googleUser.getPasswordHash()).isEqualTo("$2a$set");
     }
 }

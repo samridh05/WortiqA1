@@ -100,16 +100,28 @@ export function Navbar() {
           {/* Right: Flat account group */}
           <div className="flex items-center justify-end gap-2 shrink-0 min-w-0">
             {user && (
-              <div className="flex items-center gap-2 shrink-0">
-                <div
-                  aria-hidden="true"
-                  className="w-7 h-7 rounded-full bg-[#2a2a2a] inline-flex items-center justify-center text-[12px] leading-none font-medium text-[#e2e2e2] shrink-0"
+              <div className="flex items-center gap-1.5 shrink-0">
+                <NavLink
+                  to="/profile"
+                  title="Account Profile"
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-2 px-2 py-1 rounded-lg transition-colors duration-150 shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffb1c3]/60 ${
+                      isActive
+                        ? 'bg-[#2a2a2a] text-[#e2e2e2] border border-[#e2e2e2]/[0.12]'
+                        : 'text-[#e2e2e2]/85 hover:text-[#e2e2e2] hover:bg-[#e2e2e2]/[0.06] border border-transparent'
+                    }`
+                  }
                 >
-                  {getUserInitial(user.displayName)}
-                </div>
-                <span className="text-[13px] leading-none font-medium text-[#e2e2e2]/85 max-w-[120px] truncate hidden lg:inline">
-                  {user.displayName}
-                </span>
+                  <div
+                    aria-hidden="true"
+                    className="w-7 h-7 rounded-full bg-[#2a2a2a] inline-flex items-center justify-center text-[12px] leading-none font-medium text-[#e2e2e2] shrink-0"
+                  >
+                    {getUserInitial(user.displayName)}
+                  </div>
+                  <span className="text-[13px] leading-none font-medium max-w-[120px] truncate hidden sm:inline">
+                    {user.displayName}
+                  </span>
+                </NavLink>
                 <button
                   type="button"
                   onClick={() => setConfirmSignOutOpen(true)}

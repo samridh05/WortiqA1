@@ -56,19 +56,12 @@ export function AiExampleButton({
         disabled={disabled || loading}
         className="glass-surface inline-flex items-center gap-1.5 rounded-full border-[#00dbe9]/30 bg-[#002f33]/40 px-3.5 py-1.5 text-xs font-medium text-[#e2e2e2] transition-all duration-200 hover:border-[#00dbe9]/60 hover:bg-[#002f33]/70 hover:shadow-[0_0_14px_rgba(0,219,233,0.2)] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {loading ? (
-          <span
-            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#00dbe9]/30 border-t-[#00dbe9]"
-            aria-hidden="true"
-          />
-        ) : (
-          <span
-            className="material-symbols-outlined text-[15px] text-[#00dbe9]"
-            aria-hidden="true"
-          >
-            auto_awesome
-          </span>
-        )}
+        <span
+          className="material-symbols-outlined text-[15px] text-[#00dbe9]"
+          aria-hidden="true"
+        >
+          auto_awesome
+        </span>
         <span>{loading ? 'Generating...' : 'Generate Example'}</span>
       </button>
 

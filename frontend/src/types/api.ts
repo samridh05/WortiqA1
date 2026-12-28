@@ -107,6 +107,25 @@ export interface AuthUserResponse {
   id: number;
   email: string;
   displayName: string;
+  username: string;
+  authProvider: 'LOCAL' | 'GOOGLE' | 'BOTH' | string;
+  hasPassword: boolean;
+  createdAt: string | null;
+}
+
+export interface UpdateProfileRequest {
+  displayName: string;
+  username: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword?: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordResponse {
+  message: string;
+  user: AuthUserResponse;
 }
 
 export interface AuthResponse {

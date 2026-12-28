@@ -451,10 +451,7 @@ export function AddWordModal({
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full cta-primary text-sm font-semibold"
             >
               {submitting ? (
-                <>
-                  <span className="w-4 h-4 rounded-full border-2 border-[#66002c]/30 border-t-[#66002c] animate-spin" />
-                  <span>Saving…</span>
-                </>
+                <span>Saving…</span>
               ) : (
                 <>
                   <span className="material-symbols-outlined text-[18px]">check</span>

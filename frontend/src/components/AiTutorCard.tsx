@@ -80,19 +80,12 @@ export function AiTutorCard({
         aria-expanded={expanded}
         className="inline-flex items-center gap-1.5 rounded-full border border-[#00dbe9]/35 bg-[#002f33]/55 px-3 py-1.5 text-xs font-medium text-[#e2e2e2] transition-all duration-200 hover:border-[#00dbe9]/65 hover:bg-[#002f33]/85 hover:shadow-[0_0_12px_rgba(0,219,233,0.18)] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {loading ? (
-          <span
-            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#00dbe9]/30 border-t-[#00dbe9]"
-            aria-hidden="true"
-          />
-        ) : (
-          <span
-            className="material-symbols-outlined text-[15px] text-[#00dbe9]"
-            aria-hidden="true"
-          >
-            psychology
-          </span>
-        )}
+        <span
+          className="material-symbols-outlined text-[15px] text-[#00dbe9]"
+          aria-hidden="true"
+        >
+          psychology
+        </span>
         <span>
           {loading
             ? 'Explaining...'

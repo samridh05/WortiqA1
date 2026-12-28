@@ -5,12 +5,14 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.netzwerk.vocab.dto.ChangePasswordRequest;
 import com.netzwerk.vocab.dto.CreateWordRequest;
 import com.netzwerk.vocab.dto.ForgotPasswordRequest;
 import com.netzwerk.vocab.dto.LoginRequest;
 import com.netzwerk.vocab.dto.PracticeSubmitRequest;
 import com.netzwerk.vocab.dto.RegisterRequest;
 import com.netzwerk.vocab.dto.ResetPasswordRequest;
+import com.netzwerk.vocab.dto.UpdateProfileRequest;
 import com.netzwerk.vocab.dto.VerifyOtpRequest;
 import com.netzwerk.vocab.entity.PartOfSpeech;
 import com.netzwerk.vocab.entity.PasswordResetOtp;
@@ -370,6 +372,56 @@ class AuthIntegrationTest {
                         .content(objectMapper.writeValueAsString(new LoginRequest("resetme@example.com", "NewPass456!"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void profileUpdateAndChangePasswordWorkEndToEnd() throws Exception {
+        register("samridh@example.com", "Samridh", "PassWord123!");
+        register("friend@example.com", "Friend", "PassWord123!");
+        String token = loginAndGetToken("samridh@example.com", "PassWord123!");
+
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("samridh"))
+                .andExpect(jsonPath("$.hasPassword").value(true))
+                .andExpect(jsonPath("$.authProvider").value("LOCAL"));
+
+        // Taken username returns 409 Conflict
+        mockMvc.perform(put("/api/auth/profile")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateProfileRequest("Samridh S", "friend"))))
+                .andExpect(status().isConflict());
+
+        // Valid update returns updated displayName and normalized lowercase username
+        mockMvc.perform(put("/api/auth/profile")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateProfileRequest("Samridh S", "Samridh_A1"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Samridh S"))
+                .andExpect(jsonPath("$.username").value("samridh_a1"));
+
+        // Wrong current password returns 400 (not 401)
+        mockMvc.perform(post("/api/auth/change-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ChangePasswordRequest("WrongPass123", "BetterPass999!"))))
+                .andExpect(status().isBadRequest());
+
+        // Valid password change updates credentials
+        mockMvc.perform(post("/api/auth/change-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ChangePasswordRequest("PassWord123!", "BetterPass999!"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.hasPassword").value(true));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("samridh@example.com", "BetterPass999!"))))
+                .andExpect(status().isOk());
     }
 
     private void register(String email, String displayName, String password) throws Exception {

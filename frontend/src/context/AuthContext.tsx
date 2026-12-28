@@ -26,6 +26,7 @@ export interface AuthContextValue {
   login: (payload: LoginRequest) => Promise<AuthUserResponse>;
   register: (payload: RegisterRequest) => Promise<AuthUserResponse>;
   loginWithGoogle: (idToken: string) => Promise<AuthUserResponse>;
+  updateUser: (nextUser: AuthUserResponse) => void;
   logout: () => void;
 }
 
@@ -134,6 +135,10 @@ export function AuthProvider({ children }: AuthProviderProps): JSX.Element {
     return res.user;
   }, [cancelHydration]);
 
+  const updateUser = useCallback((nextUser: AuthUserResponse) => {
+    setUser(nextUser);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -142,9 +147,10 @@ export function AuthProvider({ children }: AuthProviderProps): JSX.Element {
       login,
       register,
       loginWithGoogle,
+      updateUser,
       logout,
     }),
-    [user, token, loading, login, register, loginWithGoogle, logout]
+    [user, token, loading, login, register, loginWithGoogle, updateUser, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

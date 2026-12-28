@@ -1,21 +1,25 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BrowserRouter,
   Navigate,
   Route,
   Routes,
-  useLocation,
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
 import { ApiError, getChapters } from './api/client';
 import { Navbar } from './components/Navbar';
+import { SkeletonShell } from './components/SkeletonShell';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthPage } from './pages/AuthPage';
 import { ChaptersPage } from './pages/ChaptersPage';
 import { LandingPage } from './pages/LandingPage';
-import { LearnPage } from './pages/LearnPage';
-import { PracticePage } from './pages/PracticePage';
+import { LearnPage, type LearnSessionState } from './pages/LearnPage';
+import {
+  PracticePage,
+  type PracticeSessionState,
+} from './pages/PracticePage';
+import { ProfilePage } from './pages/ProfilePage';
 import { StatsPage } from './pages/StatsPage';
 import { WordBankPage } from './pages/WordBankPage';
 import type { ChapterResponse, QuizScope } from './types/api';
@@ -28,7 +32,38 @@ const VALID_QUIZ_SCOPES: ReadonlySet<QuizScope> = new Set([
 ]);
 
 const CHAPTER_SCOPE_STORAGE_PREFIX = 'wortiq_a1_chapters_';
-const ROUTE_TRANSITION_DURATION_MS = 180;
+
+function createInitialLearnSession(): LearnSessionState {
+  return {
+    hasStarted: false,
+    word: null,
+    wordSource: 'daily',
+    isAllLearned: false,
+    loadedChaptersKey: null,
+  };
+}
+
+function createInitialPracticeSession(): PracticeSessionState {
+  return {
+    hasStarted: false,
+    scope: 'ALL',
+    questionType: 'MIXED',
+    limit: 10,
+    limitInput: '10',
+    customLimitOpen: false,
+    quiz: null,
+    currentIndex: 0,
+    selectedAnswer: null,
+    currentResult: null,
+    sessionAnswers: [],
+    isFinished: false,
+    activeConfig: {
+      scope: 'ALL',
+      questionType: 'MIXED',
+      limit: 10,
+    },
+  };
+}
 
 function normalizeChapterSelection(raw: unknown): number[] {
   if (!Array.isArray(raw)) return [];
@@ -83,20 +118,39 @@ function extractErrorMessage(err: unknown): string {
 }
 
 interface PracticeRouteProps {
+  session: PracticeSessionState;
+  onSessionChange: React.Dispatch<React.SetStateAction<PracticeSessionState>>;
+  deepLinkTrigger: { scope: QuizScope; nonce: number } | null;
+  onConsumeDeepLink: () => void;
   onGoToLearn: () => void;
   onAttemptRecorded: () => void;
 }
 
 function PracticeRoute({
+  session,
+  onSessionChange,
+  deepLinkTrigger,
+  onConsumeDeepLink,
   onGoToLearn,
   onAttemptRecorded,
 }: PracticeRouteProps) {
-  const [searchParams] = useSearchParams();
-  const initialScope = parseScopeParam(searchParams.get('scope'));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawScope = searchParams.get('scope');
+  const urlScope = parseScopeParam(rawScope);
+
+  useEffect(() => {
+    if (urlScope) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [urlScope, setSearchParams]);
 
   return (
     <PracticePage
-      initialScope={initialScope}
+      session={session}
+      onSessionChange={onSessionChange}
+      urlScope={urlScope}
+      deepLinkTrigger={deepLinkTrigger}
+      onConsumeDeepLink={onConsumeDeepLink}
       onGoToLearn={onGoToLearn}
       onAttemptRecorded={onAttemptRecorded}
     />
@@ -108,6 +162,17 @@ function AppShell() {
   const navigate = useNavigate();
 
   const [learnChapters, setLearnChapters] = useState<number[]>([]);
+  const [learnSession, setLearnSession] = useState<LearnSessionState>(
+    createInitialLearnSession
+  );
+  const [practiceSession, setPracticeSession] = useState<PracticeSessionState>(
+    createInitialPracticeSession
+  );
+  const [practiceDeepLink, setPracticeDeepLink] = useState<{
+    scope: QuizScope;
+    nonce: number;
+  } | null>(null);
+
   const [chapters, setChapters] = useState<ChapterResponse[]>([]);
   const [chaptersLoading, setChaptersLoading] = useState<boolean>(false);
   const [chaptersError, setChaptersError] = useState<string | null>(null);
@@ -115,6 +180,7 @@ function AppShell() {
 
   const chaptersRequestIdRef = useRef(0);
   const chaptersAbortRef = useRef<AbortController | null>(null);
+  const deepLinkNonceRef = useRef(0);
 
   const fetchChapters = useCallback(async (showLoading: boolean) => {
     chaptersAbortRef.current?.abort();
@@ -168,11 +234,17 @@ function AppShell() {
       setChaptersError(null);
       setChaptersLoading(false);
       setLearnChapters([]);
+      setLearnSession(createInitialLearnSession());
+      setPracticeSession(createInitialPracticeSession());
+      setPracticeDeepLink(null);
       setStatsRefreshKey(0);
       return;
     }
 
     setLearnChapters(readStoredChapters(userId));
+    setLearnSession(createInitialLearnSession());
+    setPracticeSession(createInitialPracticeSession());
+    setPracticeDeepLink(null);
     void fetchChapters(true);
     return () => {
       chaptersAbortRef.current?.abort();
@@ -191,25 +263,45 @@ function AppShell() {
   const handleLearnChapter = useCallback(
     (chapterNumber: number) => {
       updateLearnChapters([chapterNumber]);
+      setLearnSession({
+        hasStarted: true,
+        word: null,
+        wordSource: 'daily',
+        isAllLearned: false,
+        loadedChaptersKey: null,
+      });
       navigate('/learn');
     },
     [navigate, updateLearnChapters]
   );
 
+  const launchPracticeWithScope = useCallback(
+    (scope: QuizScope) => {
+      deepLinkNonceRef.current += 1;
+      setPracticeDeepLink({ scope, nonce: deepLinkNonceRef.current });
+      navigate('/practice');
+    },
+    [navigate]
+  );
+
+  const handleConsumePracticeDeepLink = useCallback(() => {
+    setPracticeDeepLink(null);
+  }, []);
+
   const handleGoToPracticeAll = useCallback(() => {
-    navigate('/practice?scope=ALL');
-  }, [navigate]);
+    launchPracticeWithScope('ALL');
+  }, [launchPracticeWithScope]);
 
   const handlePracticeYesterday = useCallback(() => {
-    navigate('/practice?scope=YESTERDAY');
-  }, [navigate]);
+    launchPracticeWithScope('YESTERDAY');
+  }, [launchPracticeWithScope]);
 
   const handlePracticeDue = useCallback(() => {
-    navigate('/practice?scope=DUE');
-  }, [navigate]);
+    launchPracticeWithScope('DUE');
+  }, [launchPracticeWithScope]);
 
   if (authLoading) {
-    return <DarkLoadingSurface />;
+    return <SkeletonShell />;
   }
 
   if (!user) {
@@ -226,6 +318,8 @@ function AppShell() {
             path="/learn"
             element={
               <LearnPage
+                session={learnSession}
+                onSessionChange={setLearnSession}
                 selectedChapters={learnChapters}
                 onChaptersChange={updateLearnChapters}
                 onGoToPractice={handleGoToPracticeAll}
@@ -237,6 +331,10 @@ function AppShell() {
             path="/practice"
             element={
               <PracticeRoute
+                session={practiceSession}
+                onSessionChange={setPracticeSession}
+                deepLinkTrigger={practiceDeepLink}
+                onConsumeDeepLink={handleConsumePracticeDeepLink}
                 onGoToLearn={() => navigate('/learn')}
                 onAttemptRecorded={handleDataChanged}
               />
@@ -275,6 +373,7 @@ function AppShell() {
               />
             }
           />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="*" element={<Navigate to="/learn" replace />} />
         </Routes>
       </main>
@@ -282,100 +381,10 @@ function AppShell() {
   );
 }
 
-function DarkLoadingSurface({ overlay = false }: { overlay?: boolean }) {
-  return (
-    <div
-      aria-hidden={overlay || undefined}
-      className={
-        overlay
-          ? 'fixed inset-0 z-[70] bg-[#131313] text-[#e2e2e2] flex items-center justify-center'
-          : 'min-h-screen bg-[#131313] text-[#e2e2e2] relative flex items-center justify-center'
-      }
-    >
-      <div className="ambient-glow" />
-      <div className="relative z-10 flex flex-col items-center gap-4">
-        <div className="flex items-center gap-2.5">
-          <img
-            src="/wortiq-logo.png"
-            alt="WortiqA1"
-            className="w-7 h-7 rounded-lg object-cover border border-white/10 shrink-0"
-          />
-          <span className="font-sans text-xl font-semibold tracking-tight text-[#e2e2e2]">
-            WortiqA1
-          </span>
-        </div>
-        <div className="w-7 h-7 rounded-full border-2 border-[#5c3f45]/50 border-t-[#ffb1c3] animate-spin" />
-      </div>
-    </div>
-  );
-}
-
-/**
- * Renders a brief, uniform dark #131313 overlay on route transitions without
- * unmounting routed pages or resetting AppShell state.
- */
-function RouteTransitionGate() {
-  const { pathname, search } = useLocation();
-  const routeKey = `${pathname}${search}`;
-  const isInitialMount = useRef(true);
-  const previousRouteKeyRef = useRef(routeKey);
-  const timerRef = useRef<number | null>(null);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-
-  useLayoutEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      previousRouteKeyRef.current = routeKey;
-      return;
-    }
-
-    if (previousRouteKeyRef.current === routeKey) {
-      return;
-    }
-
-    previousRouteKeyRef.current = routeKey;
-
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion) {
-      setIsTransitioning(false);
-      return;
-    }
-
-    setIsTransitioning(true);
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null;
-      setIsTransitioning(false);
-    }, ROUTE_TRANSITION_DURATION_MS);
-
-    return () => {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-  }, [routeKey]);
-
-  if (!isTransitioning) {
-    return null;
-  }
-
-  return <DarkLoadingSurface overlay />;
-}
-
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <RouteTransitionGate />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<AuthPage />} />

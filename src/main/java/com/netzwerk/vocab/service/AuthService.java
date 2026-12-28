@@ -2,10 +2,14 @@ package com.netzwerk.vocab.service;
 
 import com.netzwerk.vocab.dto.AuthResponse;
 import com.netzwerk.vocab.dto.AuthUserResponse;
+import com.netzwerk.vocab.dto.ChangePasswordRequest;
+import com.netzwerk.vocab.dto.ChangePasswordResponse;
 import com.netzwerk.vocab.dto.GoogleAuthRequest;
 import com.netzwerk.vocab.dto.LoginRequest;
 import com.netzwerk.vocab.dto.RegisterRequest;
+import com.netzwerk.vocab.dto.UpdateProfileRequest;
 import com.netzwerk.vocab.entity.AppUser;
+import com.netzwerk.vocab.exception.BadRequestException;
 import com.netzwerk.vocab.exception.DuplicateWordException;
 import com.netzwerk.vocab.exception.ResourceNotFoundException;
 import com.netzwerk.vocab.repository.UserRepository;
@@ -62,6 +66,7 @@ public class AuthService {
                 passwordEncoder.encode(request.password()),
                 LocalDateTime.now(clock)
         );
+        user.setUsername(generateUniqueUsername(email));
         user.setAuthProvider("LOCAL");
         AppUser saved = userRepository.save(user);
         String token = jwtService.generateToken(saved);
@@ -112,11 +117,95 @@ public class AuthService {
         return AuthUserResponse.from(user);
     }
 
+    @Transactional
+    public AuthUserResponse updateProfile(Long userId, UpdateProfileRequest request) {
+        AppUser user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+
+        String displayName = request.displayName().trim();
+        String username = request.username().trim().toLowerCase(Locale.ROOT);
+
+        if (userRepository.existsByUsernameIgnoreCaseAndIdNot(username, userId)) {
+            throw new DuplicateWordException("This username is already taken.");
+        }
+
+        user.setDisplayName(displayName);
+        user.setUsername(username);
+        AppUser saved = userRepository.save(user);
+        return AuthUserResponse.from(saved);
+    }
+
+    @Transactional
+    public ChangePasswordResponse changePassword(Long userId, ChangePasswordRequest request) {
+        AppUser user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+
+        boolean hasExistingPassword = user.getPasswordHash() != null && !user.getPasswordHash().isBlank();
+        if (hasExistingPassword) {
+            String current = request.currentPassword();
+            if (current == null || current.isBlank()) {
+                throw new BadRequestException("Current password is required.");
+            }
+            if (!passwordEncoder.matches(current, user.getPasswordHash())) {
+                throw new BadRequestException("Current password is incorrect.");
+            }
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        if ("GOOGLE".equals(user.getAuthProvider())) {
+            user.setAuthProvider("BOTH");
+        }
+        AppUser saved = userRepository.save(user);
+        String msg = hasExistingPassword
+                ? "Password updated successfully."
+                : "Password set successfully. You can now sign in with email and password too.";
+        return new ChangePasswordResponse(msg, AuthUserResponse.from(saved));
+    }
+
+    @Transactional
+    public void backfillMissingUsernames() {
+        for (AppUser user : userRepository.findByUsernameIsNull()) {
+            user.setUsername(generateUniqueUsername(user.getEmail()));
+            userRepository.save(user);
+        }
+    }
+
+    String generateUniqueUsername(String email) {
+        String localPart = email == null ? "" : email.split("@", 2)[0];
+        String sanitized = localPart
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9_]+", "_")
+                .replaceAll("_+", "_")
+                .replaceAll("^_+|_+$", "");
+
+        if (sanitized.isBlank()) {
+            sanitized = "learner";
+        }
+        if (sanitized.length() < 3) {
+            sanitized = (sanitized + "_user").substring(0, Math.max(3, Math.min(30, sanitized.length() + 5)));
+        }
+
+        String base = sanitized.length() > 30 ? sanitized.substring(0, 30) : sanitized;
+        String candidate = base;
+        int suffix = 2;
+        while (userRepository.existsByUsernameIgnoreCase(candidate)) {
+            String suffixStr = "_" + suffix;
+            int maxBaseLen = Math.max(1, 30 - suffixStr.length());
+            String prefix = base.length() > maxBaseLen ? base.substring(0, maxBaseLen) : base;
+            candidate = prefix + suffixStr;
+            suffix++;
+        }
+        return candidate;
+    }
+
     private AppUser linkOrCreateGoogleUser(GoogleTokenVerifier.GoogleIdentity identity) {
         Optional<AppUser> existingByEmail = userRepository.findByEmailIgnoreCase(identity.email());
         if (existingByEmail.isPresent()) {
             AppUser existing = existingByEmail.get();
             existing.setGoogleSub(identity.sub());
+            if (existing.getUsername() == null || existing.getUsername().isBlank()) {
+                existing.setUsername(generateUniqueUsername(existing.getEmail()));
+            }
             if (existing.getPasswordHash() != null && !existing.getPasswordHash().isBlank()) {
                 existing.setAuthProvider("BOTH");
             } else {
@@ -128,6 +217,7 @@ public class AuthService {
         AppUser newUser = new AppUser();
         newUser.setEmail(identity.email());
         newUser.setDisplayName(identity.displayName());
+        newUser.setUsername(generateUniqueUsername(identity.email()));
         newUser.setPasswordHash(null);
         newUser.setAuthProvider("GOOGLE");
         newUser.setGoogleSub(identity.sub());
