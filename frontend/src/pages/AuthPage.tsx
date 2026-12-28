@@ -377,10 +377,10 @@ export function AuthPage(): JSX.Element {
   const currentResetIndex = resetSteps.findIndex((s) => s.key === resetStep);
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] flex flex-col">
-      {/* Minimal Header Matching Application Chrome */}
-      <header className="w-full border-b border-[#e2e2e2]/[0.08]">
-        <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] flex flex-col pt-16">
+      {/* Fixed Header Matching Landing Chrome */}
+      <header className="fixed top-0 left-0 right-0 z-50 h-16 border-b border-[#e2e2e2]/[0.08] bg-[#131313]">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 group focus:outline-none">
             <img
               src="/wortiq-logo.png"

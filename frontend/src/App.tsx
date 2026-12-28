@@ -399,7 +399,7 @@ function RouteTransitionGate() {
   const previousRouteRef = useRef({ key: routeKey, pathname });
   const timerRef = useRef<number | null>(null);
   const [transitionVariant, setTransitionVariant] = useState<
-    'fullscreen' | 'content' | null
+    'fullscreen' | 'content' | 'public-content' | null
   >(null);
 
   useLayoutEffect(() => {
@@ -433,12 +433,20 @@ function RouteTransitionGate() {
 
     const bothAuthenticatedRoutes =
       !PUBLIC_ROUTE_PATHS.has(prevPath) && !PUBLIC_ROUTE_PATHS.has(pathname);
+    const bothPublicRoutes =
+      PUBLIC_ROUTE_PATHS.has(prevPath) && PUBLIC_ROUTE_PATHS.has(pathname);
 
     if (typeof window !== 'undefined') {
       window.scrollTo(0, 0);
     }
 
-    setTransitionVariant(bothAuthenticatedRoutes ? 'content' : 'fullscreen');
+    setTransitionVariant(
+      bothAuthenticatedRoutes
+        ? 'content'
+        : bothPublicRoutes
+          ? 'public-content'
+          : 'fullscreen'
+    );
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       setTransitionVariant(null);

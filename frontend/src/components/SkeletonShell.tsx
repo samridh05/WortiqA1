@@ -3,15 +3,18 @@ export function SkeletonShell({
   variant = 'fullscreen',
 }: {
   overlay?: boolean;
-  variant?: 'fullscreen' | 'content';
+  variant?: 'fullscreen' | 'content' | 'public-content';
 }): JSX.Element {
-  const isContentOnly = variant === 'content';
+  const isContentOnly = variant === 'content' || variant === 'public-content';
 
-  const containerClass = isContentOnly
-    ? 'fixed top-14 inset-x-0 bottom-0 z-40 bg-[#131313] text-[#e2e2e2] overflow-hidden'
-    : overlay
-      ? 'fixed inset-0 z-[70] bg-[#131313] text-[#e2e2e2] overflow-hidden flex items-start justify-center'
-      : 'min-h-screen bg-[#131313] text-[#e2e2e2] flex items-start justify-center';
+  const containerClass =
+    variant === 'content'
+      ? 'fixed top-14 inset-x-0 bottom-0 z-40 bg-[#131313] text-[#e2e2e2] overflow-hidden'
+      : variant === 'public-content'
+        ? 'fixed top-16 inset-x-0 bottom-0 z-40 bg-[#131313] text-[#e2e2e2] overflow-hidden'
+        : overlay
+          ? 'fixed inset-0 z-[70] bg-[#131313] text-[#e2e2e2] overflow-hidden flex items-start justify-center'
+          : 'min-h-screen bg-[#131313] text-[#e2e2e2] flex items-start justify-center';
 
   return (
     <div
