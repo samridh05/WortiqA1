@@ -46,7 +46,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 h-14 w-full bg-[#131313]/90 backdrop-blur-md border-b border-[#e2e2e2]/[0.08]">
+      <header className="fixed top-0 left-0 right-0 z-50 h-14 w-full bg-[#131313] border-b border-[#e2e2e2]/[0.08]">
         <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
           {/* Left: WortiqA1 logo mark + wordmark */}
           <div className="flex items-center justify-start min-w-0">

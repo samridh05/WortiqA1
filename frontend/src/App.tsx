@@ -317,7 +317,7 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] relative pb-24 md:pb-12">
+    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] relative pt-14 pb-24 md:pb-12">
       <div className="ambient-glow" />
       <Navbar />
       <main className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-6 pb-12">
@@ -433,6 +433,10 @@ function RouteTransitionGate() {
 
     const bothAuthenticatedRoutes =
       !PUBLIC_ROUTE_PATHS.has(prevPath) && !PUBLIC_ROUTE_PATHS.has(pathname);
+
+    if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
+    }
 
     setTransitionVariant(bothAuthenticatedRoutes ? 'content' : 'fullscreen');
     timerRef.current = window.setTimeout(() => {
