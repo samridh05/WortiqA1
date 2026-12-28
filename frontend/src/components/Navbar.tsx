@@ -186,12 +186,12 @@ export function Navbar() {
             aria-modal="true"
             aria-labelledby="signout-dialog-title"
             aria-describedby="signout-dialog-description"
-            className="w-full max-w-sm bg-[#1c1b1b] border border-[#e2e2e2]/[0.08] rounded-xl p-6 shadow-2xl space-y-5"
+            className="w-full max-w-[420px] bg-[#1a1919] border border-[#e2e2e2]/[0.1] rounded-2xl p-6 sm:p-7 shadow-[0_24px_60px_rgba(0,0,0,0.65)] space-y-5"
           >
             <div className="flex items-start gap-3.5">
               <span
                 aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#93000a]/35 border border-[#ffb4ab]/30 text-[#ffb4ab] inline-flex items-center justify-center shrink-0"
+                className="w-10 h-10 rounded-full bg-[#262425] border border-[#e2e2e2]/10 text-[#ffb1c3] inline-flex items-center justify-center shrink-0"
               >
                 <span className="material-symbols-outlined text-[20px]">
                   logout
@@ -200,33 +200,52 @@ export function Navbar() {
               <div className="min-w-0">
                 <h2
                   id="signout-dialog-title"
-                  className="font-sans text-[17px] font-semibold leading-snug text-[#e2e2e2]"
+                  className="font-sans text-[18px] font-semibold leading-snug text-[#e2e2e2]"
                 >
                   Sign out of WortiqA1?
                 </h2>
                 <p
                   id="signout-dialog-description"
-                  className="mt-1.5 text-[13px] leading-relaxed text-[#d6c2c5]"
+                  className="mt-1.5 text-[13px] leading-relaxed text-[#b8a8ab]"
                 >
-                  You will need to sign in again to access your saved vocabulary
-                  progress.
+                  Your vocabulary progress and spaced-review schedule stay saved
+                  to your account.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#e2e2e2]/[0.08]">
+            {user && (
+              <div className="rounded-xl bg-[#141414] border border-[#e2e2e2]/[0.07] px-3.5 py-2.5 flex items-center gap-3 min-w-0">
+                <div
+                  aria-hidden="true"
+                  className="w-8 h-8 rounded-full bg-[#262425] border border-[#e2e2e2]/10 flex items-center justify-center text-xs font-semibold text-[#ffb1c3] shrink-0"
+                >
+                  {getUserInitial(user.displayName)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-medium text-[#e2e2e2] truncate leading-tight">
+                    {user.displayName}
+                  </p>
+                  <p className="text-[12px] text-[#9e8d91] truncate mt-0.5 leading-tight">
+                    @{user.username}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
               <button
                 type="button"
                 autoFocus
                 onClick={() => setConfirmSignOutOpen(false)}
-                className="px-4 py-2 rounded-lg bg-[#2a2a2a] border border-[#e2e2e2]/[0.08] text-[13px] font-medium text-[#e2e2e2] hover:bg-[#353534] transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffb1c3]/60"
+                className="px-4 py-2 rounded-lg bg-[#262525] border border-[#e2e2e2]/[0.08] text-[13px] font-medium text-[#e2e2e2] hover:bg-[#323031] transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffb1c3]/60"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmSignOut}
-                className="px-4 py-2 rounded-lg bg-[#93000a] border border-[#ffb4ab]/35 text-[13px] font-semibold text-[#ffb4ab] hover:bg-[#a80f19] transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffb4ab]/70"
+                className="px-4 py-2 rounded-lg bg-[#3d1820] border border-[#ffb1c3]/35 text-[13px] font-semibold text-[#ffb1c3] hover:bg-[#4c1e28] hover:border-[#ffb1c3]/50 transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffb1c3]/70"
               >
                 Sign out
               </button>
