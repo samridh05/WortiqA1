@@ -115,7 +115,8 @@ export function LandingPage(): JSX.Element {
   }
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] flex flex-col overflow-x-clip pt-16">
+    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] relative flex flex-col overflow-x-clip pt-16">
+      <div className="ambient-glow" />
       <header className="fixed top-0 left-0 right-0 z-50 h-16 border-b border-[#e2e2e2]/[0.08] bg-[#131313]">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 group focus:outline-none">
@@ -139,7 +140,7 @@ export function LandingPage(): JSX.Element {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="relative z-10 flex-1">
         {/* Clean Left-Aligned Hero */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-14 lg:pt-20 lg:pb-16">
           <div className="max-w-2xl flex flex-col items-start">
@@ -219,7 +220,7 @@ export function LandingPage(): JSX.Element {
         </section>
       </main>
 
-      <footer className="border-t border-[#e2e2e2]/[0.08]">
+      <footer className="relative z-10 border-t border-[#e2e2e2]/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-[12px] text-[#9e8c8f]">
           WortiqA1 · Vocabulary from Netzwerk neu A1
         </div>

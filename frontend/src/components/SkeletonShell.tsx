@@ -14,7 +14,7 @@ export function SkeletonShell({
         ? 'fixed top-16 inset-x-0 bottom-0 z-40 bg-[#131313] text-[#e2e2e2] overflow-hidden'
         : overlay
           ? 'fixed inset-0 z-[70] bg-[#131313] text-[#e2e2e2] overflow-hidden flex items-start justify-center'
-          : 'min-h-screen bg-[#131313] text-[#e2e2e2] flex items-start justify-center';
+          : 'min-h-screen bg-[#131313] text-[#e2e2e2] relative flex items-start justify-center';
 
   return (
     <div
@@ -23,12 +23,13 @@ export function SkeletonShell({
       aria-hidden={overlay || undefined}
       className={containerClass}
     >
+      <div className="ambient-glow" />
       {/* Content Skeleton Boxes (no navbar bar) */}
       <div
         className={
           isContentOnly
-            ? 'max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 space-y-6'
-            : 'w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 space-y-6'
+            ? 'relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 space-y-6'
+            : 'relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 space-y-6'
         }
       >
         <div className="h-12 w-full max-w-[760px] mx-auto rounded-xl bg-[#1c1b1b] border border-[#e2e2e2]/[0.06]" />

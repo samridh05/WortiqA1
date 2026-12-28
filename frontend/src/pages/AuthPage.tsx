@@ -377,7 +377,8 @@ export function AuthPage(): JSX.Element {
   const currentResetIndex = resetSteps.findIndex((s) => s.key === resetStep);
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] flex flex-col pt-16">
+    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] relative flex flex-col pt-16">
+      <div className="ambient-glow" />
       {/* Fixed Header Matching Landing Chrome */}
       <header className="fixed top-0 left-0 right-0 z-50 h-16 border-b border-[#e2e2e2]/[0.08] bg-[#131313]">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
@@ -403,7 +404,7 @@ export function AuthPage(): JSX.Element {
       </header>
 
       {/* Asymmetric Editorial Split */}
-      <main className="flex-1 flex items-center">
+      <main className="relative z-10 flex-1 flex items-center">
         <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           {/* Left Editorial Column (6 cols) */}
           <section className="lg:col-span-6 space-y-8 order-2 lg:order-1">
