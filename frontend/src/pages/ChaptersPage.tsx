@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo } from 'react';
 import type { ChapterResponse } from '../types/api';
 
 export interface ChaptersPageProps {
@@ -37,7 +37,7 @@ export function ChaptersPage({
 
   return (
     <div className="w-full pt-2 pb-4">
-      <section className="mb-8 animate-fade-in-up">
+      <section className="mb-8">
         <h1 className="font-sans text-3xl font-semibold text-[#e2e2e2] tracking-tight">
           Chapters
         </h1>
@@ -72,7 +72,7 @@ export function ChaptersPage({
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="glass-surface rounded-2xl p-6 animate-pulse flex flex-col justify-between min-h-[220px]"
+              className="glass-surface rounded-2xl p-6 flex flex-col justify-between min-h-[220px]"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -103,16 +103,14 @@ export function ChaptersPage({
         </section>
       ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sortedChapters.map((ch, idx) => {
+          {sortedChapters.map((ch) => {
             const isA11 = ch.sublevel === 'A1.1';
             const percent = calcPercent(ch.learnedWords, ch.totalWords);
-            const staggerDelay = `${Math.min(idx * 35, 385)}ms`;
 
             return (
               <article
                 key={ch.id}
-                style={{ '--stagger-delay': staggerDelay } as CSSProperties}
-                className={`chapter-card-enter rounded-xl bg-[#1c1b1b] border border-[#e2e2e2]/[0.08] p-6 flex flex-col justify-between transition-[transform,border-color,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#201f1f] ${
+                className={`rounded-xl bg-[#1c1b1b] border border-[#e2e2e2]/[0.08] p-6 flex flex-col justify-between transition-colors duration-150 hover:bg-[#201f1f] ${
                   isA11
                     ? 'hover:border-[#00dbe9]/45'
                     : 'hover:border-[#ffb1c3]/45'
@@ -164,7 +162,7 @@ export function ChaptersPage({
 
                   <div className="w-full h-1.5 rounded-full bg-[#2a2a2a] overflow-hidden mb-5">
                     <div
-                      className={`chapter-progress-fill h-full rounded-full transition-[width] duration-300 ease-out ${
+                      className={`h-full rounded-full transition-[width] duration-200 ease-out ${
                         isA11 ? 'bg-[#00dbe9]' : 'bg-[#ffb1c3]'
                       }`}
                       style={{ width: `${percent}%` }}
@@ -174,7 +172,7 @@ export function ChaptersPage({
                   <button
                     type="button"
                     onClick={() => onLearnChapter(ch.chapterNumber)}
-                    className="w-full text-center py-2 px-4 rounded-lg bg-[#ffb1c3]/15 text-[#ffb1c3] border border-[#ffb1c3]/30 text-xs font-semibold hover:bg-[#ffb1c3] hover:text-[#521f2e] transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.98]"
+                    className="w-full text-center py-2 px-4 rounded-lg bg-[#ffb1c3]/15 text-[#ffb1c3] border border-[#ffb1c3]/30 text-xs font-semibold hover:bg-[#ffb1c3] hover:text-[#521f2e] transition-colors duration-150"
                   >
                     Learn Chapter {ch.chapterNumber}
                   </button>

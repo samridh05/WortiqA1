@@ -204,7 +204,7 @@ export function WordBankPage({
         <button
           type="button"
           onClick={() => setIsAddOpen(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#ffb1c3] text-[#521f2e] px-4 py-2 text-sm font-semibold hover:brightness-105 active:scale-95 transition-all duration-150 self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#ffb1c3] text-[#521f2e] px-4 py-2 text-sm font-semibold hover:brightness-105 transition-[filter] duration-150 self-start sm:self-auto"
         >
           <span className="material-symbols-outlined text-[18px] leading-none">add</span>
           <span>Add word</span>
@@ -346,7 +346,7 @@ export function WordBankPage({
               <tbody className="divide-y divide-[#e2e2e2]/[0.05]">
                 {loading ? (
                   Array.from({ length: 8 }).map((_, idx) => (
-                    <tr key={idx} className="animate-pulse">
+                    <tr key={idx}>
                       <td className="py-4 pl-6 pr-4">
                         <div className="h-4 w-40 rounded bg-[#2a2a2a]" />
                       </td>

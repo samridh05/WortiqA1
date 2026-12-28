@@ -67,7 +67,7 @@ export function ChapterFilterStrip({
         type="button"
         aria-pressed={isAllSelected}
         onClick={() => onChange([])}
-        className={`h-8 px-3.5 rounded-full text-xs leading-none font-medium inline-flex items-center justify-center whitespace-nowrap transition-all duration-200 active:scale-95 ${
+        className={`h-8 px-3.5 rounded-full text-xs leading-none font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150 ${
           isAllSelected ? 'chip-active' : 'chip-inactive'
         }`}
       >
@@ -79,7 +79,7 @@ export function ChapterFilterStrip({
           type="button"
           aria-pressed={isA11Selected}
           onClick={() => handleGroupClick(a11, isA11Selected)}
-          className={`h-8 px-3 rounded-full font-mono text-xs leading-none font-medium inline-flex items-center justify-center whitespace-nowrap transition-all duration-200 active:scale-95 ${
+          className={`h-8 px-3 rounded-full text-xs leading-none font-medium tabular-nums inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150 ${
             isA11Selected ? 'chip-active' : 'chip-inactive'
           }`}
         >
@@ -92,7 +92,7 @@ export function ChapterFilterStrip({
           type="button"
           aria-pressed={isA12Selected}
           onClick={() => handleGroupClick(a12, isA12Selected)}
-          className={`h-8 px-3 rounded-full font-mono text-xs leading-none font-medium inline-flex items-center justify-center whitespace-nowrap transition-all duration-200 active:scale-95 ${
+          className={`h-8 px-3 rounded-full text-xs leading-none font-medium tabular-nums inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150 ${
             isA12Selected ? 'chip-active' : 'chip-inactive'
           }`}
         >
@@ -111,7 +111,7 @@ export function ChapterFilterStrip({
             aria-label={`Chapter ${num}`}
             aria-pressed={isActive}
             onClick={() => handleChapterToggle(num)}
-            className={`w-8 h-8 rounded-full font-mono text-xs leading-none font-medium tabular-nums inline-flex items-center justify-center transition-all duration-200 active:scale-95 ${
+            className={`w-8 h-8 rounded-full text-xs leading-none font-medium tabular-nums inline-flex items-center justify-center transition-colors duration-150 ${
               isActive ? 'chip-active' : 'chip-inactive'
             }`}
           >

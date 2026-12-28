@@ -607,7 +607,7 @@ export function PracticePage({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => handleScopeChange(opt.value)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-medium border transition-all duration-150 whitespace-nowrap active:scale-95 ${
+                  className={`px-4 py-1.5 rounded-full text-xs font-medium border transition-colors duration-150 whitespace-nowrap ${
                     isActive
                       ? 'bg-[#002f33]/90 text-[#00dbe9] border-[#00a0aa] font-semibold shadow-[0_0_14px_rgba(0,219,233,0.18)]'
                       : 'bg-[#2a2a2a]/80 text-[#e5bcc4] border-[#524346]/40 hover:text-[#e2e2e2] hover:border-[#ffb1c3]/40'
@@ -633,7 +633,7 @@ export function PracticePage({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => handleTypeChange(opt.value)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all duration-150 whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors duration-150 whitespace-nowrap ${
                     isActive
                       ? 'bg-[#353534] text-[#e2e2e2] font-semibold shadow-sm'
                       : 'text-[#e5bcc4] hover:text-[#e2e2e2]'
@@ -661,7 +661,7 @@ export function PracticePage({
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => handleLimitPreset(preset)}
-                      className={`px-3 py-1 rounded-full font-mono text-xs font-medium tabular-nums transition-all duration-150 ${
+                      className={`px-3 py-1 rounded-full text-xs font-medium tabular-nums transition-colors duration-150 ${
                         isActive
                           ? 'bg-[#353534] text-[#e2e2e2] font-semibold'
                           : 'text-[#e5bcc4] hover:text-[#e2e2e2]'
@@ -688,7 +688,7 @@ export function PracticePage({
               type="button"
               onClick={handleStartQuiz}
               disabled={isLoading}
-              className="cta-primary inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-semibold whitespace-nowrap active:scale-95"
+              className="cta-primary inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-semibold whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[18px]">play_arrow</span>
               <span>Start Quiz</span>
@@ -753,7 +753,7 @@ export function PracticePage({
       {isLoading && (
         <section
           aria-label="Loading Quiz"
-          className="hero-glass w-full max-w-[760px] p-8 sm:p-10 space-y-6 animate-pulse"
+          className="hero-glass w-full max-w-[760px] p-8 sm:p-10 space-y-6"
         >
           <div className="flex items-center justify-between">
             <div className="h-4 w-32 rounded-full bg-[#2a2a2a]" />
@@ -773,7 +773,7 @@ export function PracticePage({
       {!isLoading && !fetchError && quiz && quiz.questions.length === 0 && (
         <section
           aria-label="Empty Practice State"
-          className="hero-glass w-full max-w-[760px] p-8 sm:p-12 text-center flex flex-col items-center gap-5 animate-fade-in-up"
+          className="hero-glass w-full max-w-[760px] p-8 sm:p-12 text-center flex flex-col items-center gap-5"
         >
           {quiz.emptyReason === 'NO_DUE_WORDS' ? (
             <>
@@ -915,33 +915,32 @@ export function PracticePage({
       {/* 5. Active Quiz Card */}
       {!isLoading && !fetchError && quiz && !isFinished && currentQuestion && (
         <section
+          key={`${currentIndex}-${currentQuestion.wordId}`}
           aria-label="Active Quiz Question"
-          className="hero-glass w-full max-w-[760px] overflow-hidden animate-fade-in-up"
+          className="hero-glass w-full max-w-[760px] overflow-hidden content-swap"
         >
-          {/* Gradient Top Progress Bar */}
+          {/* Top Progress Bar */}
           <div className="w-full h-1.5 bg-[#0e0e0e]">
             <div
-              className="h-full bg-gradient-to-r from-[#ff4b89] to-[#00dbe9] rounded-r-full transition-all duration-300"
+              className="h-full bg-gradient-to-r from-[#ff4b89] to-[#00dbe9] rounded-r-full transition-[width] duration-200 ease-out"
               style={{ width: `${Math.max(4, progressPercent)}%` }}
             />
           </div>
 
           <div className="p-6 sm:p-8 space-y-7">
-            {/* Progress Label, Learned Badge & Live Score */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="font-mono text-xs font-medium text-[#e5bcc4] tabular-nums">
+            {/* Quiet Inline Hairline Context Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#e2e2e2]/[0.08]">
+              <span className="text-[12px] font-medium text-[#e5bcc4] tabular-nums">
                 Question {currentIndex + 1} of {quiz.questions.length}
               </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2a2a2a] border border-[#524346]/40 font-mono text-[11px] font-medium text-[#e5e2e1]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#00dbe9] shadow-[0_0_6px_rgba(0,219,233,0.8)]" />
-                  Learned Words Only
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1b1b1b] border border-[#5c3f45]/40 font-mono text-[11px] font-medium tabular-nums text-[#e5bcc4]">
-                  <span className="text-[#00dbe9] font-semibold">{correctCount}</span>
-                  <span>/</span>
-                  <span>{answeredCount}</span>
-                  <span>correct</span>
+              <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#9e8c8f] tabular-nums">
+                <span>Practice</span>
+                <span aria-hidden="true">·</span>
+                <span>Learned deck</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <span className="text-[#00dbe9] font-semibold">{correctCount}</span> /{' '}
+                  {answeredCount} correct
                 </span>
               </div>
             </div>
@@ -1147,9 +1146,9 @@ export function PracticePage({
                       type="button"
                       disabled={isSubmitting || isRevealed}
                       onClick={() => void handleSelectOption(option)}
-                      className={`flex items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl text-left transition-all duration-150 ${stateClass} ${
+                      className={`flex items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl text-left transition-[background-color,border-color,color,opacity] duration-150 ${stateClass} ${
                         !isRevealed && !isSubmitting
-                          ? 'active:scale-[0.99] cursor-pointer'
+                          ? 'cursor-pointer'
                           : 'cursor-default'
                       }`}
                     >
@@ -1304,7 +1303,7 @@ export function PracticePage({
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="cta-primary inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-semibold shrink-0 active:scale-95"
+                    className="cta-primary inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-semibold shrink-0"
                   >
                     <span>
                       {isLastQuestion ? 'View Summary' : 'Next Question'}
@@ -1338,7 +1337,7 @@ export function PracticePage({
       {!isLoading && !fetchError && quiz && isFinished && (
         <section
           aria-label="Quiz Summary"
-          className="hero-glass w-full max-w-[760px] overflow-hidden animate-fade-in-up"
+          className="hero-glass w-full max-w-[760px] overflow-hidden"
         >
           <div className="w-full h-1.5 bg-gradient-to-r from-[#ff4b89] to-[#00dbe9]" />
 

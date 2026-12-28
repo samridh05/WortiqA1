@@ -89,7 +89,7 @@ function LearnCardSkeleton() {
     <section
       aria-label="Loading vocabulary card"
       aria-busy="true"
-      className="w-full max-w-[760px] hero-glass p-8 md:p-10 animate-pulse"
+      className="w-full max-w-[760px] hero-glass p-8 md:p-10"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
         <div className="flex items-center gap-2.5">
@@ -412,11 +412,10 @@ export function LearnPage({
       ) : word ? (
         <>
           <section
+            key={word.id}
             aria-label="Vocabulary Study Card"
-            className={`w-full max-w-[760px] hero-glass p-8 md:p-10 transition-all duration-200 ease-out ${
-              isTransitioning
-                ? 'opacity-0 translate-y-1.5 scale-[0.99]'
-                : 'opacity-100 translate-y-0 scale-100'
+            className={`w-full max-w-[760px] hero-glass p-8 md:p-10 transition-opacity duration-150 ease-out ${
+              isTransitioning ? 'opacity-0' : 'opacity-100'
             }`}
           >
             {/* Header pills */}
@@ -586,7 +585,7 @@ export function LearnPage({
                 type="button"
                 disabled={isBusy}
                 onClick={() => void handleMarkLearned()}
-                className="cta-primary px-7 py-3.5 rounded-full text-sm font-bold inline-flex items-center gap-2 active:scale-95"
+                className="cta-primary px-7 py-3.5 rounded-full text-sm font-bold inline-flex items-center gap-2"
               >
                 <span
                   className={`material-symbols-outlined text-[20px] ${
@@ -606,7 +605,7 @@ export function LearnPage({
               type="button"
               disabled={isBusy}
               onClick={() => void handleNextRandom()}
-              className="cta-secondary px-6 py-3.5 rounded-full text-sm font-medium inline-flex items-center gap-2 active:scale-95"
+              className="cta-secondary px-6 py-3.5 rounded-full text-sm font-medium inline-flex items-center gap-2"
             >
               <span className="material-symbols-outlined text-[20px] text-[#e5bcc4]">
                 shuffle

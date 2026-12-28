@@ -129,7 +129,7 @@ export function SpeakButton({
       aria-label={buttonLabel}
       title={buttonLabel}
       aria-pressed={isSpeaking}
-      className={`inline-flex items-center justify-center rounded-full border shrink-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00dbe9]/60 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${
+      className={`inline-flex items-center justify-center rounded-full border shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00dbe9]/60 disabled:opacity-40 disabled:cursor-not-allowed ${
         sizeConfig.button
       } ${
         isSpeaking
@@ -139,7 +139,7 @@ export function SpeakButton({
     >
       <span
         className={`material-symbols-outlined ${sizeConfig.icon} ${
-          isSpeaking ? 'animate-pulse text-[#00dbe9]' : ''
+          isSpeaking ? 'text-[#00dbe9]' : ''
         }`}
       >
         {isSpeaking ? 'graphic_eq' : 'volume_up'}

@@ -106,7 +106,7 @@ export function StatsPage({
 
   return (
     <div className="w-full py-2 flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-sans text-3xl font-bold text-[#e2e2e2] tracking-tight">
             Progress Stats
@@ -193,7 +193,7 @@ export function StatsPage({
           aria-label="Loading stats"
           className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4"
         >
-          <div className="glass-surface rounded-3xl p-6 animate-pulse min-h-[144px] sm:col-span-2 md:col-span-2 xl:col-span-2 flex flex-col justify-between">
+          <div className="glass-surface rounded-3xl p-6 min-h-[144px] sm:col-span-2 md:col-span-2 xl:col-span-2 flex flex-col justify-between">
             <div className="h-4 w-28 rounded bg-[#2a2a2a]" />
             <div className="h-9 w-36 rounded-lg bg-[#2a2a2a]" />
             <div className="h-3 w-24 rounded bg-[#2a2a2a]" />
@@ -201,7 +201,7 @@ export function StatsPage({
           {Array.from({ length: 4 }).map((_, idx) => (
             <div
               key={idx}
-              className="glass-surface rounded-3xl p-5 animate-pulse min-h-[144px] flex flex-col justify-between"
+              className="glass-surface rounded-3xl p-5 min-h-[144px] flex flex-col justify-between"
             >
               <div className="h-4 w-20 rounded bg-[#2a2a2a]" />
               <div className="h-8 w-20 rounded-lg bg-[#2a2a2a]" />
@@ -210,7 +210,7 @@ export function StatsPage({
           ))}
         </section>
       ) : stats ? (
-        <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 animate-fade-in-up">
+        <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
           <div className="glass-surface rounded-3xl p-6 sm:col-span-2 md:col-span-2 xl:col-span-2 flex items-center gap-5">
             <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
               <svg

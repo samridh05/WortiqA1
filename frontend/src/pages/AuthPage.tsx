@@ -16,6 +16,12 @@ const OTP_PATTERN = /^\d{6}$/;
 const GOOGLE_GSI_SRC = 'https://accounts.google.com/gsi/client';
 const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
 
+const EDITORIAL_ROWS: ReadonlyArray<{ label: string; tag: string }> = [
+  { label: '12 Chapters · A1.1 to A1.2', tag: 'Structured' },
+  { label: '1,956 PDF-verified entries · der / die / das & verb forms', tag: 'Verified' },
+  { label: 'SM-2 spaced review · Due queue, typed recall & AI tutor', tag: 'Adaptive' },
+];
+
 interface GoogleCredentialResponse {
   credential?: string;
 }
@@ -145,7 +151,7 @@ export function AuthPage(): JSX.Element {
         callback: (res) => googleHandlerRef.current(res),
       });
       const parentWidth = googleButtonRef.current.parentElement?.clientWidth || 320;
-      const buttonWidth = Math.min(340, Math.max(220, parentWidth));
+      const buttonWidth = Math.min(360, Math.max(220, parentWidth));
       setGoogleButtonWidth(buttonWidth);
       window.google.accounts.id.renderButton(googleButtonRef.current, {
         theme: 'filled_black',
@@ -203,16 +209,15 @@ export function AuthPage(): JSX.Element {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#131313] text-[#e2e2e2] relative flex items-center justify-center">
-        <div className="ambient-glow" />
-        <div className="relative z-10 flex flex-col items-center gap-4">
+      <div className="min-h-screen bg-[#131313] text-[#e2e2e2] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
           <div className="flex items-center gap-2.5">
             <img
               src="/wortiq-logo.png"
               alt="WortiqA1"
               className="w-7 h-7 rounded-lg object-cover border border-white/10 shrink-0"
             />
-            <span className="font-sans text-xl font-semibold tracking-tight text-[#e2e2e2]">
+            <span className="text-xl font-semibold tracking-tight text-[#e2e2e2]">
               WortiqA1
             </span>
           </div>
@@ -387,460 +392,498 @@ export function AuthPage(): JSX.Element {
   const currentResetIndex = resetSteps.findIndex((s) => s.key === resetStep);
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] relative flex flex-col items-center justify-center px-4 py-12">
-      <div className="ambient-glow" />
-
-      <div className="relative z-10 w-full max-w-[440px] animate-fade-in-up">
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center mb-8">
-          <Link
-            to="/"
-            className="flex flex-col items-center gap-3 mb-2 group focus:outline-none"
-          >
+    <div className="min-h-screen bg-[#131313] text-[#e2e2e2] flex flex-col">
+      {/* Minimal Header Matching Application Chrome */}
+      <header className="w-full border-b border-[#e2e2e2]/[0.08]">
+        <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5 group focus:outline-none">
             <img
               src="/wortiq-logo.png"
               alt="WortiqA1"
-              className="w-[52px] h-[52px] rounded-xl border border-white/10 shadow-lg object-cover transition-transform duration-150 group-hover:scale-[1.03]"
+              className="w-7 h-7 rounded-lg object-cover border border-white/10 shrink-0"
             />
-            <h1 className="font-sans text-3xl sm:text-4xl font-bold tracking-tight text-[#f5f5f5] group-hover:text-white transition-colors duration-150">
+            <span className="text-[16px] leading-none font-semibold tracking-tight text-[#e2e2e2] group-hover:text-white transition-colors duration-150">
               WortiqA1
-            </h1>
+            </span>
           </Link>
-          <p className="text-sm text-[#e5bcc4]/80 max-w-sm">
-            Master 1,956 German A1 words with spaced repetition and article drills.
-          </p>
+
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#d6c2c5] hover:text-[#e2e2e2] transition-colors duration-150"
+          >
+            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span>Back to curriculum</span>
+          </Link>
         </div>
+      </header>
 
-        {/* Focused Auth Card */}
-        <div className="bg-[#1c1b1b] border border-[#e2e2e2]/[0.08] rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/40">
-          {mode !== 'reset' ? (
-            <>
-              {/* Mode Toggle */}
-              <div
-                role="tablist"
-                aria-label="Authentication mode"
-                className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#131313] border border-[#e2e2e2]/[0.08] mb-5"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'login'}
-                  onClick={() => switchMode('login')}
-                  className={`py-2 px-4 rounded-md text-sm transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
-                    mode === 'login'
-                      ? 'bg-[#2a2a2a] text-[#e2e2e2] font-semibold'
-                      : 'text-[#e5bcc4]/70 hover:text-[#e2e2e2] font-medium'
-                  }`}
+      {/* Asymmetric Editorial Split */}
+      <main className="flex-1 flex items-center">
+        <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          {/* Left Editorial Column (6 cols) */}
+          <section className="lg:col-span-6 space-y-8 order-2 lg:order-1">
+            <div className="space-y-3">
+              <p className="text-[12px] font-medium text-[#ffb1c3]">
+                WortiqA1 · German A1
+              </p>
+              <h1 className="text-3xl sm:text-[40px] leading-[1.14] font-semibold tracking-[-0.02em] text-[#e2e2e2]">
+                Continue your daily German A1 deck.
+              </h1>
+            </div>
+
+            <div className="border-t border-[#e2e2e2]/[0.08]">
+              {EDITORIAL_ROWS.map((row) => (
+                <div
+                  key={row.label}
+                  className="py-4 border-b border-[#e2e2e2]/[0.08] flex items-center justify-between gap-4"
                 >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'register'}
-                  onClick={() => switchMode('register')}
-                  className={`py-2 px-4 rounded-md text-sm transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
-                    mode === 'register'
-                      ? 'bg-[#2a2a2a] text-[#e2e2e2] font-semibold'
-                      : 'text-[#e5bcc4]/70 hover:text-[#e2e2e2] font-medium'
-                  }`}
-                >
-                  Create Account
-                </button>
-              </div>
-
-              <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
-                <p className="text-xs text-[#e5bcc4]/75 leading-relaxed">
-                  {mode === 'login'
-                    ? 'Welcome back. Pick up your daily review right where you left off.'
-                    : 'Start your A1 vocabulary journey across 12 structured chapters.'}
-                </p>
-
-                {mode === 'register' && (
-                  <div>
-                    <label
-                      htmlFor="auth-display-name"
-                      className="block text-xs font-medium text-[#e5bcc4] mb-1.5 ml-1"
-                    >
-                      Display Name
-                    </label>
-                    <div className="relative">
-                      <span className="material-symbols-outlined text-[20px] text-[#e5bcc4]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                        person
-                      </span>
-                      <input
-                        id="auth-display-name"
-                        type="text"
-                        autoComplete="name"
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="e.g. Anna"
-                        disabled={submitting}
-                        className="w-full rounded-xl bg-[#1b1b1b] border border-[#5c3f45]/50 pl-10 pr-4 py-2.5 text-sm text-[#e2e2e2] placeholder:text-[#e5bcc4]/40 focus:outline-none focus:border-[#ffb1c3] focus:ring-1 focus:ring-[#ffb1c3]/40 transition-colors disabled:opacity-60"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label
-                    htmlFor="auth-email"
-                    className="block text-xs font-medium text-[#e5bcc4] mb-1.5 ml-1"
-                  >
-                    Email
-                  </label>
-                  <div className="relative">
-                    <span className="material-symbols-outlined text-[18px] text-[#e5bcc4]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                      mail
-                    </span>
-                    <input
-                      id="auth-email"
-                      type="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      disabled={submitting}
-                      className="w-full rounded-xl bg-[#1b1b1b] border border-[#5c3f45]/50 pl-10 pr-4 py-2.5 text-sm text-[#e2e2e2] placeholder:text-[#e5bcc4]/40 focus:outline-none focus:border-[#ffb1c3] focus:ring-1 focus:ring-[#ffb1c3]/40 transition-colors disabled:opacity-60"
-                    />
-                  </div>
+                  <span className="text-[14px] text-[#e2e2e2]">{row.label}</span>
+                  <span className="text-[12px] font-medium text-[#9e8c8f] shrink-0">
+                    {row.tag}
+                  </span>
                 </div>
+              ))}
+            </div>
 
-                <div>
-                  <label
-                    htmlFor="auth-password"
-                    className="block text-xs font-medium text-[#e5bcc4] mb-1.5 ml-1"
+            <div>
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#d6c2c5] hover:text-[#ffb1c3] transition-colors duration-150"
+              >
+                <span>Explore curriculum</span>
+                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              </Link>
+            </div>
+          </section>
+
+          {/* Right Form Column (5 cols) */}
+          <section className="lg:col-span-5 lg:col-start-8 order-1 lg:order-2">
+            <div className="bg-[#1c1b1b] border border-[#e2e2e2]/[0.08] rounded-xl p-6 sm:p-8 space-y-6">
+              {mode !== 'reset' ? (
+                <>
+                  {/* Underline Tab Switcher */}
+                  <div
+                    role="tablist"
+                    aria-label="Authentication mode"
+                    className="flex items-center gap-6 border-b border-[#e2e2e2]/[0.08]"
                   >
-                    Password
-                  </label>
-                  <div className="relative">
-                    <span className="material-symbols-outlined text-[18px] text-[#e5bcc4]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                      lock
-                    </span>
-                    <input
-                      id="auth-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter your password'}
-                      disabled={submitting}
-                      className="w-full rounded-xl bg-[#1b1b1b] border border-[#5c3f45]/50 pl-10 pr-11 py-2.5 text-sm text-[#e2e2e2] placeholder:text-[#e5bcc4]/40 focus:outline-none focus:border-[#ffb1c3] focus:ring-1 focus:ring-[#ffb1c3]/40 transition-colors disabled:opacity-60"
-                    />
                     <button
                       type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#e5bcc4]/70 hover:text-[#e2e2e2] transition-colors focus:outline-none"
+                      role="tab"
+                      aria-selected={mode === 'login'}
+                      onClick={() => switchMode('login')}
+                      className={`pb-3 text-[14px] font-medium border-b-2 transition-colors duration-150 ${
+                        mode === 'login'
+                          ? 'text-[#e2e2e2] border-[#ffb1c3]'
+                          : 'text-[#9e8c8f] border-transparent hover:text-[#e2e2e2]'
+                      }`}
                     >
-                      <span className="material-symbols-outlined text-[18px]">
-                        {showPassword ? 'visibility_off' : 'visibility'}
-                      </span>
+                      Sign in
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === 'register'}
+                      onClick={() => switchMode('register')}
+                      className={`pb-3 text-[14px] font-medium border-b-2 transition-colors duration-150 ${
+                        mode === 'register'
+                          ? 'text-[#e2e2e2] border-[#ffb1c3]'
+                          : 'text-[#9e8c8f] border-transparent hover:text-[#e2e2e2]'
+                      }`}
+                    >
+                      Create account
                     </button>
                   </div>
 
-                  {mode === 'login' && (
-                    <div className="flex justify-end mt-1.5">
-                      <button
-                        type="button"
-                        onClick={() => switchMode('reset')}
-                        className="text-xs font-medium text-[#ffb1c3]/85 hover:text-[#ffb1c3] transition-colors focus:outline-none"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {notice && (
-                  <div
-                    role="status"
-                    className="flex items-start gap-2.5 rounded-xl bg-[#1e2f24]/60 border border-[#3c6e4e]/60 px-3.5 py-2.5 text-xs text-[#b8f0c8]"
+                  <form
+                    onSubmit={(e) => void handleSubmit(e)}
+                    noValidate
+                    className="space-y-4"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-[#b8f0c8] shrink-0 mt-0.5">
-                      check_circle
-                    </span>
-                    <span className="leading-relaxed">{notice}</span>
-                  </div>
-                )}
+                    {mode === 'register' && (
+                      <div>
+                        <label
+                          htmlFor="auth-display-name"
+                          className="block text-[12px] font-medium text-[#d6c2c5] mb-1.5"
+                        >
+                          Display name
+                        </label>
+                        <input
+                          id="auth-display-name"
+                          type="text"
+                          autoComplete="name"
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                          placeholder="e.g. Anna"
+                          disabled={submitting}
+                          className="w-full rounded-lg bg-[#1b1b1b] border border-[#e2e2e2]/[0.1] px-3.5 py-2.5 text-[14px] text-[#e2e2e2] placeholder:text-[#9e8c8f]/60 focus:outline-none focus:border-[#ffb1c3] transition-colors duration-150 disabled:opacity-60"
+                        />
+                      </div>
+                    )}
 
-                {error && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2.5 rounded-xl bg-[#93000a]/35 border border-[#93000a] px-3.5 py-2.5 text-xs text-[#ffb4ab]"
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-[#ffb4ab] shrink-0 mt-0.5">
-                      error
-                    </span>
-                    <span className="leading-relaxed">{error}</span>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full rounded-lg bg-[#ffb1c3] text-[#521f2e] hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed py-3 px-5 font-sans font-semibold text-sm flex items-center justify-center gap-2 mt-2 transition-all duration-150 active:scale-[0.98]"
-                >
-                  {submitting ? (
-                    <>
-                      <span className="w-4 h-4 rounded-full border-2 border-[#66002c]/30 border-t-[#66002c] animate-spin" />
-                      <span>{mode === 'login' ? 'Signing in...' : 'Creating account...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>{mode === 'login' ? 'Sign In' : 'Create Account'}</span>
-                      <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                    </>
-                  )}
-                </button>
-              </form>
-
-              {showGoogleSection && (
-                <div className="mt-5">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="h-px flex-1 bg-[#e2e2e2]/10" />
-                    <span className="text-xs text-[#e5bcc4]/55">or</span>
-                    <div className="h-px flex-1 bg-[#e2e2e2]/10" />
-                  </div>
-                  <div className="flex justify-center w-full">
-                    <div
-                      ref={googleButtonRef}
-                      style={{ colorScheme: 'light', width: `${googleButtonWidth}px` }}
-                      className="h-[40px] max-w-full rounded-full overflow-hidden flex items-center justify-center bg-[#131314] border border-[#e2e2e2]/15"
-                    />
-                  </div>
-                  {googleScriptError && (
-                    <p className="text-center text-xs text-[#e5bcc4]/60 mt-2">
-                      Google Sign-In failed to load. Please use email instead.
-                    </p>
-                  )}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-sans text-base font-semibold text-[#f5f5f5]">
-                  Reset password
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className="text-xs font-medium text-[#e5bcc4]/75 hover:text-[#ffb1c3] flex items-center gap-1 transition-colors focus:outline-none"
-                >
-                  <span className="material-symbols-outlined text-[15px]">arrow_back</span>
-                  <span>Back to Sign In</span>
-                </button>
-              </div>
-
-              {/* 3-Step Indicator */}
-              <div className="grid grid-cols-3 gap-1.5" aria-label="Password reset progress">
-                {resetSteps.map((step, idx) => {
-                  const isActive = idx === currentResetIndex;
-                  const isDone = idx < currentResetIndex;
-                  return (
-                    <div
-                      key={step.key}
-                      className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-medium border transition-colors ${
-                        isActive
-                          ? 'bg-[#2a2a2a] border-[#ffb1c3]/60 text-[#ffb1c3]'
-                          : isDone
-                            ? 'bg-[#1b1b1b] border-[#3c6e4e]/60 text-[#b8f0c8]'
-                            : 'bg-[#131313] border-[#e2e2e2]/[0.06] text-[#e5bcc4]/45'
-                      }`}
-                    >
-                      {idx + 1}. {step.label}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <form onSubmit={(e) => void handleResetSubmit(e)} noValidate className="space-y-4">
-                {resetStep === 'email' && (
-                  <>
-                    <p className="text-xs text-[#e5bcc4]/75 leading-relaxed">
-                      Enter the email address for your account and we&apos;ll send a 6-digit reset code.
-                    </p>
                     <div>
                       <label
-                        htmlFor="reset-email"
-                        className="block text-xs font-medium text-[#e5bcc4] mb-1.5 ml-1"
+                        htmlFor="auth-email"
+                        className="block text-[12px] font-medium text-[#d6c2c5] mb-1.5"
                       >
                         Email
                       </label>
-                      <div className="relative">
-                        <span className="material-symbols-outlined text-[18px] text-[#e5bcc4]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                          mail
-                        </span>
-                        <input
-                          id="reset-email"
-                          type="email"
-                          autoComplete="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="you@example.com"
-                          disabled={submitting}
-                          className="w-full rounded-xl bg-[#1b1b1b] border border-[#5c3f45]/50 pl-10 pr-4 py-2.5 text-sm text-[#e2e2e2] placeholder:text-[#e5bcc4]/40 focus:outline-none focus:border-[#ffb1c3] focus:ring-1 focus:ring-[#ffb1c3]/40 transition-colors disabled:opacity-60"
-                        />
-                      </div>
+                      <input
+                        id="auth-email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        disabled={submitting}
+                        className="w-full rounded-lg bg-[#1b1b1b] border border-[#e2e2e2]/[0.1] px-3.5 py-2.5 text-[14px] text-[#e2e2e2] placeholder:text-[#9e8c8f]/60 focus:outline-none focus:border-[#ffb1c3] transition-colors duration-150 disabled:opacity-60"
+                      />
                     </div>
-                  </>
-                )}
 
-                {resetStep === 'otp' && (
-                  <>
-                    <p className="text-xs text-[#e5bcc4]/75 leading-relaxed">
-                      Enter the 6-digit code sent to{' '}
-                      <span className="text-[#f5f5f5] font-medium">{email.trim()}</span>.
-                    </p>
                     <div>
-                      <label
-                        htmlFor="reset-otp"
-                        className="block text-xs font-medium text-[#e5bcc4] mb-1.5 ml-1"
-                      >
-                        6-digit Code
-                      </label>
-                      <div className="relative">
-                        <span className="material-symbols-outlined text-[18px] text-[#e5bcc4]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                          pin
-                        </span>
-                        <input
-                          id="reset-otp"
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          maxLength={6}
-                          value={otp}
-                          onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          placeholder="000000"
-                          disabled={submitting || resending}
-                          className="w-full rounded-xl bg-[#1b1b1b] border border-[#5c3f45]/50 pl-10 pr-4 py-2.5 text-sm tracking-[0.35em] font-mono text-[#e2e2e2] placeholder:text-[#e5bcc4]/35 focus:outline-none focus:border-[#ffb1c3] focus:ring-1 focus:ring-[#ffb1c3]/40 transition-colors disabled:opacity-60"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between mt-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setError(null);
-                            setNotice(null);
-                            setResetStep('email');
-                          }}
-                          className="text-xs text-[#e5bcc4]/65 hover:text-[#e2e2e2] transition-colors focus:outline-none"
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label
+                          htmlFor="auth-password"
+                          className="block text-[12px] font-medium text-[#d6c2c5]"
                         >
-                          Change email
-                        </button>
-                        <button
-                          type="button"
-                          disabled={resending || submitting}
-                          onClick={() => void handleResendOtp()}
-                          className="text-xs font-medium text-[#ffb1c3]/85 hover:text-[#ffb1c3] disabled:opacity-50 transition-colors focus:outline-none"
-                        >
-                          {resending ? 'Sending...' : 'Resend code'}
-                        </button>
+                          Password
+                        </label>
+                        {mode === 'login' && (
+                          <button
+                            type="button"
+                            onClick={() => switchMode('reset')}
+                            className="text-[12px] font-medium text-[#d6c2c5] hover:text-[#ffb1c3] transition-colors duration-150 focus:outline-none"
+                          >
+                            Forgot password?
+                          </button>
+                        )}
                       </div>
-                    </div>
-                  </>
-                )}
-
-                {resetStep === 'newPassword' && (
-                  <>
-                    <p className="text-xs text-[#e5bcc4]/75 leading-relaxed">
-                      Choose a new password for your account (at least 8 characters).
-                    </p>
-                    <div>
-                      <label
-                        htmlFor="reset-new-password"
-                        className="block text-xs font-medium text-[#e5bcc4] mb-1.5 ml-1"
-                      >
-                        New Password
-                      </label>
                       <div className="relative">
-                        <span className="material-symbols-outlined text-[18px] text-[#e5bcc4]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                          lock_reset
-                        </span>
                         <input
-                          id="reset-new-password"
-                          type={showNewPassword ? 'text' : 'password'}
-                          autoComplete="new-password"
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="Minimum 8 characters"
+                          id="auth-password"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete={
+                            mode === 'login' ? 'current-password' : 'new-password'
+                          }
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder={
+                            mode === 'register'
+                              ? 'Minimum 8 characters'
+                              : 'Enter your password'
+                          }
                           disabled={submitting}
-                          className="w-full rounded-xl bg-[#1b1b1b] border border-[#5c3f45]/50 pl-10 pr-11 py-2.5 text-sm text-[#e2e2e2] placeholder:text-[#e5bcc4]/40 focus:outline-none focus:border-[#ffb1c3] focus:ring-1 focus:ring-[#ffb1c3]/40 transition-colors disabled:opacity-60"
+                          className="w-full rounded-lg bg-[#1b1b1b] border border-[#e2e2e2]/[0.1] pl-3.5 pr-10 py-2.5 text-[14px] text-[#e2e2e2] placeholder:text-[#9e8c8f]/60 focus:outline-none focus:border-[#ffb1c3] transition-colors duration-150 disabled:opacity-60"
                         />
                         <button
                           type="button"
-                          onClick={() => setShowNewPassword((prev) => !prev)}
-                          aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#e5bcc4]/70 hover:text-[#e2e2e2] transition-colors focus:outline-none"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#9e8c8f] hover:text-[#e2e2e2] transition-colors duration-150 focus:outline-none"
                         >
                           <span className="material-symbols-outlined text-[18px]">
-                            {showNewPassword ? 'visibility_off' : 'visibility'}
+                            {showPassword ? 'visibility_off' : 'visibility'}
                           </span>
                         </button>
                       </div>
                     </div>
-                  </>
-                )}
 
-                {notice && (
-                  <div
-                    role="status"
-                    className="flex items-start gap-2.5 rounded-xl bg-[#1e2f24]/60 border border-[#3c6e4e]/60 px-3.5 py-2.5 text-xs text-[#b8f0c8]"
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-[#b8f0c8] shrink-0 mt-0.5">
-                      check_circle
-                    </span>
-                    <span className="leading-relaxed">{notice}</span>
-                  </div>
-                )}
+                    {notice && (
+                      <div
+                        role="status"
+                        className="flex items-start gap-2.5 rounded-lg bg-[#1e2f24]/60 border border-[#3c6e4e]/60 px-3.5 py-2.5 text-[12px] text-[#b8f0c8]"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-[#b8f0c8] shrink-0 mt-0.5">
+                          check_circle
+                        </span>
+                        <span className="leading-relaxed">{notice}</span>
+                      </div>
+                    )}
 
-                {error && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2.5 rounded-xl bg-[#93000a]/35 border border-[#93000a] px-3.5 py-2.5 text-xs text-[#ffb4ab]"
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-[#ffb4ab] shrink-0 mt-0.5">
-                      error
-                    </span>
-                    <span className="leading-relaxed">{error}</span>
-                  </div>
-                )}
+                    {error && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2.5 rounded-lg bg-[#93000a]/35 border border-[#93000a] px-3.5 py-2.5 text-[12px] text-[#ffb4ab]"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-[#ffb4ab] shrink-0 mt-0.5">
+                          error
+                        </span>
+                        <span className="leading-relaxed">{error}</span>
+                      </div>
+                    )}
 
-                <button
-                  type="submit"
-                  disabled={submitting || resending}
-                  className="w-full rounded-lg bg-[#ffb1c3] text-[#521f2e] hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed py-3 px-5 font-sans font-semibold text-sm flex items-center justify-center gap-2 mt-2 transition-all duration-150 active:scale-[0.98]"
-                >
-                  {submitting ? (
-                    <>
-                      <span className="w-4 h-4 rounded-full border-2 border-[#66002c]/30 border-t-[#66002c] animate-spin" />
-                      <span>
-                        {resetStep === 'email'
-                          ? 'Sending code...'
-                          : resetStep === 'otp'
-                            ? 'Verifying...'
-                            : 'Updating password...'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span>
-                        {resetStep === 'email'
-                          ? 'Send Reset Code'
-                          : resetStep === 'otp'
-                            ? 'Verify Code'
-                            : 'Reset Password'}
-                      </span>
-                      <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                    </>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full rounded-lg bg-[#ffb1c3] text-[#521f2e] hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed py-2.5 px-4 font-semibold text-[14px] flex items-center justify-center gap-2 transition-[filter] duration-150"
+                    >
+                      {submitting ? (
+                        <>
+                          <span className="w-4 h-4 rounded-full border-2 border-[#66002c]/30 border-t-[#66002c] animate-spin" />
+                          <span>
+                            {mode === 'login' ? 'Signing in...' : 'Creating account...'}
+                          </span>
+                        </>
+                      ) : (
+                        <span>
+                          {mode === 'login' ? 'Sign in' : 'Create account'}
+                        </span>
+                      )}
+                    </button>
+                  </form>
+
+                  {showGoogleSection && (
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-px flex-1 bg-[#e2e2e2]/[0.08]" />
+                        <span className="text-[12px] text-[#9e8c8f]">or</span>
+                        <div className="h-px flex-1 bg-[#e2e2e2]/[0.08]" />
+                      </div>
+                      <div className="flex justify-center w-full">
+                        <div
+                          ref={googleButtonRef}
+                          style={{
+                            colorScheme: 'light',
+                            width: `${googleButtonWidth}px`,
+                          }}
+                          className="h-[40px] max-w-full rounded-full overflow-hidden flex items-center justify-center bg-[#131314] border border-[#e2e2e2]/[0.12]"
+                        />
+                      </div>
+                      {googleScriptError && (
+                        <p className="text-center text-[12px] text-[#9e8c8f]">
+                          Google Sign-In failed to load. Please use email instead.
+                        </p>
+                      )}
+                    </div>
                   )}
-                </button>
-              </form>
+                </>
+              ) : (
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#e2e2e2]/[0.08]">
+                    <h2 className="text-[16px] font-semibold text-[#e2e2e2]">
+                      Reset password
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => switchMode('login')}
+                      className="text-[12px] font-medium text-[#d6c2c5] hover:text-[#ffb1c3] flex items-center gap-1 transition-colors duration-150 focus:outline-none"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">
+                        arrow_back
+                      </span>
+                      <span>Back to Sign in</span>
+                    </button>
+                  </div>
+
+                  {/* 3-Step Indicator */}
+                  <div
+                    className="grid grid-cols-3 gap-1.5"
+                    aria-label="Password reset progress"
+                  >
+                    {resetSteps.map((step, idx) => {
+                      const isActive = idx === currentResetIndex;
+                      const isDone = idx < currentResetIndex;
+                      return (
+                        <div
+                          key={step.key}
+                          className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-medium border tabular-nums transition-colors duration-150 ${
+                            isActive
+                              ? 'bg-[#2a2a2a] border-[#ffb1c3]/60 text-[#ffb1c3]'
+                              : isDone
+                                ? 'bg-[#1b1b1b] border-[#3c6e4e]/60 text-[#b8f0c8]'
+                                : 'bg-[#131313] border-[#e2e2e2]/[0.06] text-[#9e8c8f]'
+                          }`}
+                        >
+                          {idx + 1}. {step.label}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <form
+                    onSubmit={(e) => void handleResetSubmit(e)}
+                    noValidate
+                    className="space-y-4"
+                  >
+                    {resetStep === 'email' && (
+                      <>
+                        <p className="text-[13px] text-[#d6c2c5] leading-relaxed">
+                          Enter the email address for your account to receive a 6-digit
+                          reset code.
+                        </p>
+                        <div>
+                          <label
+                            htmlFor="reset-email"
+                            className="block text-[12px] font-medium text-[#d6c2c5] mb-1.5"
+                          >
+                            Email
+                          </label>
+                          <input
+                            id="reset-email"
+                            type="email"
+                            autoComplete="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            disabled={submitting}
+                            className="w-full rounded-lg bg-[#1b1b1b] border border-[#e2e2e2]/[0.1] px-3.5 py-2.5 text-[14px] text-[#e2e2e2] placeholder:text-[#9e8c8f]/60 focus:outline-none focus:border-[#ffb1c3] transition-colors duration-150 disabled:opacity-60"
+                          />
+                        </div>
+                      </>
+                    )}
+
+                    {resetStep === 'otp' && (
+                      <>
+                        <p className="text-[13px] text-[#d6c2c5] leading-relaxed">
+                          Enter the 6-digit code sent to{' '}
+                          <span className="text-[#e2e2e2] font-medium">
+                            {email.trim()}
+                          </span>
+                          .
+                        </p>
+                        <div>
+                          <label
+                            htmlFor="reset-otp"
+                            className="block text-[12px] font-medium text-[#d6c2c5] mb-1.5"
+                          >
+                            6-digit code
+                          </label>
+                          <input
+                            id="reset-otp"
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={6}
+                            value={otp}
+                            onChange={(e) =>
+                              setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
+                            }
+                            placeholder="000000"
+                            disabled={submitting || resending}
+                            className="w-full rounded-lg bg-[#1b1b1b] border border-[#e2e2e2]/[0.1] px-3.5 py-2.5 text-[14px] tracking-[0.35em] tabular-nums text-[#e2e2e2] placeholder:text-[#9e8c8f]/50 focus:outline-none focus:border-[#ffb1c3] transition-colors duration-150 disabled:opacity-60"
+                          />
+                          <div className="flex items-center justify-between mt-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setError(null);
+                                setNotice(null);
+                                setResetStep('email');
+                              }}
+                              className="text-[12px] text-[#9e8c8f] hover:text-[#e2e2e2] transition-colors duration-150 focus:outline-none"
+                            >
+                              Change email
+                            </button>
+                            <button
+                              type="button"
+                              disabled={resending || submitting}
+                              onClick={() => void handleResendOtp()}
+                              className="text-[12px] font-medium text-[#ffb1c3] hover:brightness-110 disabled:opacity-50 transition-colors duration-150 focus:outline-none"
+                            >
+                              {resending ? 'Sending...' : 'Resend code'}
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {resetStep === 'newPassword' && (
+                      <>
+                        <p className="text-[13px] text-[#d6c2c5] leading-relaxed">
+                          Choose a new password for your account (at least 8 characters).
+                        </p>
+                        <div>
+                          <label
+                            htmlFor="reset-new-password"
+                            className="block text-[12px] font-medium text-[#d6c2c5] mb-1.5"
+                          >
+                            New password
+                          </label>
+                          <div className="relative">
+                            <input
+                              id="reset-new-password"
+                              type={showNewPassword ? 'text' : 'password'}
+                              autoComplete="new-password"
+                              value={newPassword}
+                              onChange={(e) => setNewPassword(e.target.value)}
+                              placeholder="Minimum 8 characters"
+                              disabled={submitting}
+                              className="w-full rounded-lg bg-[#1b1b1b] border border-[#e2e2e2]/[0.1] pl-3.5 pr-10 py-2.5 text-[14px] text-[#e2e2e2] placeholder:text-[#9e8c8f]/60 focus:outline-none focus:border-[#ffb1c3] transition-colors duration-150 disabled:opacity-60"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowNewPassword((prev) => !prev)}
+                              aria-label={
+                                showNewPassword ? 'Hide password' : 'Show password'
+                              }
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#9e8c8f] hover:text-[#e2e2e2] transition-colors duration-150 focus:outline-none"
+                            >
+                              <span className="material-symbols-outlined text-[18px]">
+                                {showNewPassword ? 'visibility_off' : 'visibility'}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {notice && (
+                      <div
+                        role="status"
+                        className="flex items-start gap-2.5 rounded-lg bg-[#1e2f24]/60 border border-[#3c6e4e]/60 px-3.5 py-2.5 text-[12px] text-[#b8f0c8]"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-[#b8f0c8] shrink-0 mt-0.5">
+                          check_circle
+                        </span>
+                        <span className="leading-relaxed">{notice}</span>
+                      </div>
+                    )}
+
+                    {error && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2.5 rounded-lg bg-[#93000a]/35 border border-[#93000a] px-3.5 py-2.5 text-[12px] text-[#ffb4ab]"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-[#ffb4ab] shrink-0 mt-0.5">
+                          error
+                        </span>
+                        <span className="leading-relaxed">{error}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={submitting || resending}
+                      className="w-full rounded-lg bg-[#ffb1c3] text-[#521f2e] hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed py-2.5 px-4 font-semibold text-[14px] flex items-center justify-center gap-2 transition-[filter] duration-150"
+                    >
+                      {submitting ? (
+                        <>
+                          <span className="w-4 h-4 rounded-full border-2 border-[#66002c]/30 border-t-[#66002c] animate-spin" />
+                          <span>
+                            {resetStep === 'email'
+                              ? 'Sending code...'
+                              : resetStep === 'otp'
+                                ? 'Verifying...'
+                                : 'Updating password...'}
+                          </span>
+                        </>
+                      ) : (
+                        <span>
+                          {resetStep === 'email'
+                            ? 'Send reset code'
+                            : resetStep === 'otp'
+                              ? 'Verify code'
+                              : 'Reset password'}
+                        </span>
+                      )}
+                    </button>
+                  </form>
+                </div>
+              )}
             </div>
-          )}
+          </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

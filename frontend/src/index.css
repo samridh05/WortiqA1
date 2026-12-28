@@ -26,79 +26,60 @@
   html {
     background-color: var(--bg-canvas);
     color: var(--text-main);
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Noto Sans', system-ui, sans-serif;
     color-scheme: dark;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-main);
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Noto Sans', system-ui, sans-serif;
     min-height: 100vh;
     overflow-x: clip;
   }
 }
 
-.font-space {
-  font-family: 'DM Sans', sans-serif;
-}
-
-.font-inter {
-  font-family: 'DM Sans', sans-serif;
-}
-
+.font-space,
+.font-inter,
 .font-dm {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Noto Sans', system-ui, sans-serif;
 }
 
 .font-mono,
 code,
 kbd {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-family: 'Noto Sans', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes fadeInUp {
+@keyframes contentSwap {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes progressFill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
   }
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: none;
 }
 
 .chapter-card-enter {
-  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) var(--stagger-delay, 0ms) both;
-  will-change: transform, opacity;
+  animation: none;
 }
 
 .chapter-progress-fill {
-  transform-origin: left center;
-  animation: progressFill 0.55s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--stagger-delay, 0ms) + 140ms) both;
+  animation: none;
+}
+
+.content-swap {
+  animation: contentSwap 160ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-in-up,
-  .chapter-card-enter,
-  .chapter-progress-fill {
+  .content-swap {
     animation: none !important;
-    transform: none !important;
-    opacity: 1 !important;
   }
 
   *,
@@ -197,12 +178,12 @@ kbd {
     background-color: var(--primary);
     color: var(--on-primary);
     box-shadow: 0 0 22px rgba(255, 177, 195, 0.38);
-    transition: box-shadow 200ms ease, transform 200ms ease, filter 200ms ease;
+    transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), filter 150ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   .cta-primary:hover:not(:disabled) {
-    box-shadow: 0 0 28px rgba(255, 177, 195, 0.55);
-    transform: translateY(-1px);
+    box-shadow: 0 0 24px rgba(255, 177, 195, 0.48);
+    filter: brightness(1.04);
   }
 
   .cta-primary:disabled {
