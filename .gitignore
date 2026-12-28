@@ -1,0 +1,17 @@
+/data/
+*.mv.db
+*.trace.db
+.env
+target/
+frontend/node_modules/
+frontend/dist/
+.idea/
+*.log
+.neon
+node_modules/
+.env.local
+.env.*
+!.env.example
+.env.deploy
+reports/
+.firebase/

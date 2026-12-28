@@ -1,0 +1,17 @@
+{
+  "name": "WortiqA1",
+  "short_name": "WortiqA1",
+  "description": "German A1 vocabulary, article drills, and daily SM-2 spaced repetition.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#131313",
+  "theme_color": "#131313",
+  "icons": [
+    {
+      "src": "/wortiq-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
