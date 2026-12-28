@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ApiError, exportProgress, getStats } from '../api/client';
+import { ApiError, getStats } from '../api/client';
 import type { ChapterResponse, StatsResponse } from '../types/api';
 
 export interface StatsPageProps {
@@ -26,36 +26,6 @@ export function StatsPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
-  const [exportingFormat, setExportingFormat] = useState<'json' | 'csv' | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
-
-  const handleExport = async (format: 'json' | 'csv'): Promise<void> => {
-    if (exportingFormat !== null) return;
-    setExportingFormat(format);
-    setExportError(null);
-    try {
-      const blob = await exportProgress(format);
-      const url = URL.createObjectURL(blob);
-      const today = new Date().toISOString().slice(0, 10);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `wortiq-a1-progress-${today}.${format}`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (err) {
-      setExportError(
-        err instanceof ApiError
-          ? err.status === 0
-            ? 'Server is waking up or temporarily unreachable. Please wait a few seconds and try again.'
-            : err.message
-          : `Unable to export ${format.toUpperCase()} progress.`
-      );
-    } finally {
-      setExportingFormat(null);
-    }
-  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -116,58 +86,16 @@ export function StatsPage({
           </p>
         </div>
 
-        <div className="flex flex-col items-start sm:items-end gap-2 self-start sm:self-auto">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => void handleExport('json')}
-              disabled={exportingFormat !== null}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full glass-surface text-xs font-semibold text-[#e2e2e2] hover:border-[#ffb1c3]/50 hover:text-[#ffb1c3] transition-colors disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
-            >
-              <span
-                className={`material-symbols-outlined text-[16px] ${
-                  exportingFormat === 'json' ? 'animate-spin' : ''
-                }`}
-              >
-                {exportingFormat === 'json' ? 'progress_activity' : 'download'}
-              </span>
-              <span>Export JSON</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleExport('csv')}
-              disabled={exportingFormat !== null}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full glass-surface text-xs font-semibold text-[#e2e2e2] hover:border-[#00dbe9]/50 hover:text-[#00dbe9] transition-colors disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
-            >
-              <span
-                className={`material-symbols-outlined text-[16px] ${
-                  exportingFormat === 'csv' ? 'animate-spin' : ''
-                }`}
-              >
-                {exportingFormat === 'csv' ? 'progress_activity' : 'download'}
-              </span>
-              <span>Export CSV</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onPracticeYesterday}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full cta-primary text-sm font-semibold active:scale-95"
-            >
-              <span>Practice Yesterday&apos;s Words</span>
-              <span className="material-symbols-outlined text-[18px]">
-                arrow_forward
-              </span>
-            </button>
-          </div>
-
-          {exportError ? (
-            <p role="alert" className="text-xs text-[#ffb4ab]">
-              {exportError}
-            </p>
-          ) : null}
-        </div>
+        <button
+          type="button"
+          onClick={onPracticeYesterday}
+          className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full cta-primary text-sm font-semibold self-start sm:self-auto active:scale-95"
+        >
+          <span>Practice Yesterday&apos;s Words</span>
+          <span className="material-symbols-outlined text-[18px]">
+            arrow_forward
+          </span>
+        </button>
       </div>
 
       {error ? (

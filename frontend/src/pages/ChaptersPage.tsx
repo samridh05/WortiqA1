@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ChapterResponse } from '../types/api';
 
 export interface ChaptersPageProps {
   chapters: ChapterResponse[];
   loading: boolean;
   error: string | null;
+  onRefresh: () => void;
   onRetry: () => void;
   onLearnChapter: (chapterNumber: number) => void;
 }
@@ -22,9 +23,19 @@ export function ChaptersPage({
   chapters,
   loading,
   error,
+  onRefresh,
   onRetry,
   onLearnChapter,
 }: ChaptersPageProps): JSX.Element {
+  const [isRefreshingOnMount, setIsRefreshingOnMount] = useState(true);
+
+  useEffect(() => {
+    onRefresh();
+    setIsRefreshingOnMount(false);
+  }, [onRefresh]);
+
+  const isLoading = loading || isRefreshingOnMount;
+
   const sortedChapters = useMemo(
     () => [...chapters].sort((a, b) => a.chapterNumber - b.chapterNumber),
     [chapters]
@@ -46,7 +57,37 @@ export function ChaptersPage({
         </p>
       </section>
 
-      {error ? (
+      {isLoading ? (
+        <section
+          aria-label="Loading chapters"
+          aria-busy="true"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="rounded-xl bg-[#1c1b1b] border border-[#e2e2e2]/[0.08] p-6 flex flex-col justify-between min-h-[220px]"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-7 w-10 rounded-lg bg-[#2a2a2a]" />
+                  <div className="h-5 w-12 rounded-[5px] bg-[#2a2a2a]" />
+                </div>
+                <div className="h-6 w-3/4 rounded-lg bg-[#2a2a2a] mb-2" />
+                <div className="h-4 w-full rounded bg-[#2a2a2a]" />
+              </div>
+              <div className="mt-6">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="h-3.5 w-24 rounded bg-[#2a2a2a]" />
+                  <div className="h-3.5 w-8 rounded bg-[#2a2a2a]" />
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#2a2a2a] mb-5" />
+                <div className="h-9 w-full rounded-lg bg-[#2a2a2a]" />
+              </div>
+            </div>
+          ))}
+        </section>
+      ) : error ? (
         <section className="glass-surface rounded-2xl p-8 text-center border border-[#93000a]/60">
           <span className="material-symbols-outlined text-[#ffb4ab] text-4xl mb-3">
             error_outline
@@ -63,34 +104,6 @@ export function ChaptersPage({
             <span className="material-symbols-outlined text-[18px]">refresh</span>
             <span>Retry</span>
           </button>
-        </section>
-      ) : loading ? (
-        <section
-          aria-label="Loading chapters"
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-        >
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="glass-surface rounded-2xl p-6 flex flex-col justify-between min-h-[220px]"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="h-7 w-10 rounded-lg bg-[#2a2a2a]" />
-                  <div className="h-5 w-12 rounded-full bg-[#2a2a2a]" />
-                </div>
-                <div className="h-6 w-3/4 rounded-lg bg-[#2a2a2a] mb-2" />
-                <div className="h-4 w-full rounded bg-[#2a2a2a]" />
-              </div>
-              <div className="mt-6 space-y-3">
-                <div className="h-1.5 w-full rounded-full bg-[#2a2a2a]" />
-                <div className="flex gap-2.5">
-                  <div className="h-9 flex-1 rounded-full bg-[#2a2a2a]" />
-                  <div className="h-9 flex-1 rounded-full bg-[#2a2a2a]" />
-                </div>
-              </div>
-            </div>
-          ))}
         </section>
       ) : sortedChapters.length === 0 ? (
         <section className="glass-surface rounded-2xl p-10 text-center">

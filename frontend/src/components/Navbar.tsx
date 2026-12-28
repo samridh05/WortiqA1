@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -25,6 +26,23 @@ function getUserInitial(displayName: string): string {
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
+
+  useEffect(() => {
+    if (!confirmSignOutOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setConfirmSignOutOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [confirmSignOutOpen]);
+
+  const handleConfirmSignOut = () => {
+    setConfirmSignOutOpen(false);
+    logout();
+  };
 
   return (
     <>
@@ -94,7 +112,7 @@ export function Navbar() {
                 </span>
                 <button
                   type="button"
-                  onClick={logout}
+                  onClick={() => setConfirmSignOutOpen(true)}
                   title="Sign out"
                   aria-label="Sign out"
                   className="w-8 h-8 rounded-lg text-[#e5bcc4]/65 hover:text-[#e2e2e2] hover:bg-[#e2e2e2]/[0.06] transition-colors duration-150 inline-flex items-center justify-center shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffb1c3]/60"
@@ -141,6 +159,69 @@ export function Navbar() {
           </NavLink>
         ))}
       </nav>
+
+      {confirmSignOutOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0e0e0e]/80 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setConfirmSignOutOpen(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="signout-dialog-title"
+            aria-describedby="signout-dialog-description"
+            className="w-full max-w-sm bg-[#1c1b1b] border border-[#e2e2e2]/[0.08] rounded-xl p-6 shadow-2xl space-y-5"
+          >
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 rounded-full bg-[#93000a]/35 border border-[#ffb4ab]/30 text-[#ffb4ab] inline-flex items-center justify-center shrink-0"
+              >
+                <span className="material-symbols-outlined text-[20px]">
+                  logout
+                </span>
+              </span>
+              <div className="min-w-0">
+                <h2
+                  id="signout-dialog-title"
+                  className="font-sans text-[17px] font-semibold leading-snug text-[#e2e2e2]"
+                >
+                  Sign out of WortiqA1?
+                </h2>
+                <p
+                  id="signout-dialog-description"
+                  className="mt-1.5 text-[13px] leading-relaxed text-[#d6c2c5]"
+                >
+                  You will need to sign in again to access your saved vocabulary
+                  progress.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#e2e2e2]/[0.08]">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setConfirmSignOutOpen(false)}
+                className="px-4 py-2 rounded-lg bg-[#2a2a2a] border border-[#e2e2e2]/[0.08] text-[13px] font-medium text-[#e2e2e2] hover:bg-[#353534] transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffb1c3]/60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmSignOut}
+                className="px-4 py-2 rounded-lg bg-[#93000a] border border-[#ffb4ab]/35 text-[13px] font-semibold text-[#ffb4ab] hover:bg-[#a80f19] transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffb4ab]/70"
+              >
+                Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -136,6 +136,9 @@ function AppShell() {
         setChaptersError(extractErrorMessage(err));
       }
     } finally {
+      if (chaptersAbortRef.current === controller) {
+        chaptersAbortRef.current = null;
+      }
       if (reqId === chaptersRequestIdRef.current) {
         setChaptersLoading(false);
       }
@@ -177,6 +180,10 @@ function AppShell() {
   const handleDataChanged = useCallback(() => {
     setStatsRefreshKey((prev) => prev + 1);
     void fetchChapters(false);
+  }, [fetchChapters]);
+
+  const handleRefreshChapters = useCallback(() => {
+    void fetchChapters(true);
   }, [fetchChapters]);
 
   const handleLearnChapter = useCallback(
@@ -257,7 +264,8 @@ function AppShell() {
                 chapters={chapters}
                 loading={chaptersLoading}
                 error={chaptersError}
-                onRetry={() => void fetchChapters(true)}
+                onRefresh={handleRefreshChapters}
+                onRetry={handleRefreshChapters}
                 onLearnChapter={handleLearnChapter}
               />
             }
