@@ -238,6 +238,7 @@ export function PracticePage({
         },
       }));
 
+      const startedAt = Date.now();
       try {
         const data = await getQuiz({
           scope: nextScope,
@@ -245,7 +246,21 @@ export function PracticePage({
           limit: nextLimit,
           signal: controller.signal,
         });
-        if (reqId !== requestIdRef.current) return;
+        const elapsed = Date.now() - startedAt;
+        if (elapsed < 180) {
+          await new Promise<void>((resolve) => {
+            const t = window.setTimeout(resolve, 180 - elapsed);
+            controller.signal.addEventListener(
+              'abort',
+              () => {
+                window.clearTimeout(t);
+                resolve();
+              },
+              { once: true }
+            );
+          });
+        }
+        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
         onSessionChange((prev) => ({
           ...prev,
           quiz: data,

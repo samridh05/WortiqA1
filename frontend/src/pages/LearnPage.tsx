@@ -174,9 +174,24 @@ export function LearnPage({
       setLoadError(null);
       setActionError(null);
 
+      const startedAt = Date.now();
       try {
         const data = await getDailyWord(chapters, controller.signal);
-        if (requestIdRef.current !== reqId) return;
+        const elapsed = Date.now() - startedAt;
+        if (elapsed < 180) {
+          await new Promise<void>((resolve) => {
+            const t = window.setTimeout(resolve, 180 - elapsed);
+            controller.signal.addEventListener(
+              'abort',
+              () => {
+                window.clearTimeout(t);
+                resolve();
+              },
+              { once: true }
+            );
+          });
+        }
+        if (controller.signal.aborted || requestIdRef.current !== reqId) return;
         applyWordPayload(data, 'daily', targetChaptersKey);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -200,13 +215,14 @@ export function LearnPage({
   // Only auto-fetch when the session is already started and either no word is loaded
   // for this scope yet (e.g., deep link from Chapters) or chapter filter changed.
   useEffect(() => {
-    if (!hasStarted) return;
+    if (!hasStarted || loadError) return;
     if (loadedChaptersKey === chaptersKey && (word !== null || isAllLearned)) {
       return;
     }
     void fetchDaily(normalizedChapters, chaptersKey);
   }, [
     hasStarted,
+    loadError,
     loadedChaptersKey,
     chaptersKey,
     word,
@@ -217,7 +233,6 @@ export function LearnPage({
 
   const handleStartLearning = () => {
     onSessionChange((prev) => ({ ...prev, hasStarted: true }));
-    void fetchDaily(normalizedChapters, chaptersKey);
   };
 
   const handleMarkLearned = async () => {

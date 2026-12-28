@@ -1,9 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   BrowserRouter,
   Navigate,
   Route,
   Routes,
+  useLocation,
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
@@ -32,6 +39,7 @@ const VALID_QUIZ_SCOPES: ReadonlySet<QuizScope> = new Set([
 ]);
 
 const CHAPTER_SCOPE_STORAGE_PREFIX = 'wortiq_a1_chapters_';
+const ROUTE_TRANSITION_DURATION_MS = 180;
 
 function createInitialLearnSession(): LearnSessionState {
   return {
@@ -381,10 +389,69 @@ function AppShell() {
   );
 }
 
+function RouteTransitionGate() {
+  const { pathname, search } = useLocation();
+  const modeSuffix = search.includes('mode=') ? search : '';
+  const routeKey = `${pathname}${modeSuffix}`;
+  const isInitialMount = useRef(true);
+  const previousRouteKeyRef = useRef(routeKey);
+  const timerRef = useRef<number | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  useLayoutEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      previousRouteKeyRef.current = routeKey;
+      return;
+    }
+
+    if (previousRouteKeyRef.current === routeKey) {
+      return;
+    }
+
+    previousRouteKeyRef.current = routeKey;
+
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      setIsTransitioning(false);
+      return;
+    }
+
+    setIsTransitioning(true);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setIsTransitioning(false);
+    }, ROUTE_TRANSITION_DURATION_MS);
+
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [routeKey]);
+
+  if (!isTransitioning) {
+    return null;
+  }
+
+  return <SkeletonShell overlay />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <RouteTransitionGate />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<AuthPage />} />

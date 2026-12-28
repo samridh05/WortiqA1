@@ -1,9 +1,18 @@
-export function SkeletonShell(): JSX.Element {
+export function SkeletonShell({
+  overlay = false,
+}: {
+  overlay?: boolean;
+}): JSX.Element {
   return (
     <div
       aria-label="Loading workspace"
       aria-busy="true"
-      className="min-h-screen bg-[#131313] text-[#e2e2e2]"
+      aria-hidden={overlay || undefined}
+      className={
+        overlay
+          ? 'fixed inset-0 z-[70] bg-[#131313] text-[#e2e2e2] overflow-hidden'
+          : 'min-h-screen bg-[#131313] text-[#e2e2e2]'
+      }
     >
       {/* Top Bar Skeleton */}
       <div className="h-14 border-b border-[#e2e2e2]/[0.08] px-4 sm:px-6 lg:px-8 flex items-center justify-between max-w-[1280px] mx-auto">
