@@ -2,6 +2,7 @@ package com.netzwerk.vocab.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.netzwerk.vocab.dto.ErrorResponse;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -85,6 +86,8 @@ public class SecurityConfig {
                         .accessDeniedHandler(forbiddenAccessDeniedHandler())
                 )
                 .authorizeHttpRequests(auth -> {
+                    auth.dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll();
+                    auth.requestMatchers("/error").permitAll();
                     auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/health", "/actuator/health").permitAll();
                     auth.requestMatchers(

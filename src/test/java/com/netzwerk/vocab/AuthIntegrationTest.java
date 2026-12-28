@@ -116,6 +116,13 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void errorEndpointIsNotBlockedWith401AuthenticationRequired() throws Exception {
+        MvcResult result = mockMvc.perform(get("/error"))
+                .andReturn();
+        assertThat(result.getResponse().getStatus()).isNotEqualTo(401);
+    }
+
+    @Test
     void endToEndAuthIsolationSharedCustomWordsAndGroupStats() throws Exception {
         // 1. Register User A & User B (no invite code), login, and verify /api/auth/me.
         register("alice@example.com", "Alice", "Password123!");

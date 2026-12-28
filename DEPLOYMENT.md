@@ -94,11 +94,13 @@ Runs three containers: `db` (`postgres:16-alpine` with named volume `pgdata`), `
    | `JWT_SECRET` | Yes | *(256-bit Base64 secret)* | HS256 JWT signing key |
    | `CORS_ALLOWED_ORIGINS` | Yes | `https://your-app.web.app` | Exact allowed frontend origins (comma-separated, no trailing slash) |
    | `JWT_EXPIRATION_DAYS` | No | `7` | JWT lifetime in days |
-   | `AI_BASE_URL` | No | `https://integrate.api.nvidia.com/v1` (NVIDIA Build) or `https://api.kilo.ai/v1` (Kilo Gateway) | OpenAI-compatible chat completions base URL |
+   | `AI_BASE_URL` | No | `https://integrate.api.nvidia.com` (NVIDIA Build, without `/v1`) or `https://api.kilo.ai` | OpenAI-compatible chat gateway root URL |
    | `AI_API_KEY` | No | *(blank / `disabled`)* | API key for the AI provider; when unset, AI endpoints return `503` cleanly |
-   | `AI_MODEL` | No | `nvidia/nemotron-4-34b-instruct` (or Kilo `nvidia/nemotron-3-ultra:free`) | Model ID sent to the AI gateway |
+   | `AI_MODEL` | No | `qwen/qwen4-35b-a3b` (or `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`) | Model ID sent to the AI gateway |
    | `APP_AI_DAILY_LIMIT` | No | `30` | Maximum AI requests per user per day |
-   | `RESEND_API_KEY` | No | *(blank)* | Resend HTTPS API key for password reset OTP emails (logged to console in `dev`) |
+   | `SMTP_HOST` / `SMTP_PORT` | No | `smtp.gmail.com` / `587` | SMTP server for password reset OTPs (preferred over Resend when `SMTP_USERNAME` and `SMTP_PASSWORD` are set) |
+   | `SMTP_USERNAME` / `SMTP_PASSWORD` | No | *(blank)* | Gmail address and 16-char Google App Password for sending OTPs to any email without a custom domain |
+   | `RESEND_API_KEY` | No | *(blank)* | Resend HTTPS API key for password reset OTP emails (fallback if SMTP is unset; logged to console in `dev`) |
    | `RESEND_FROM_EMAIL` | No | `WortiqA1 <onboarding@resend.dev>` | Sender address for OTP emails (use a verified domain in production) |
    | `GOOGLE_CLIENT_ID` | No | `<id>.apps.googleusercontent.com` | Google OAuth2 client ID used to verify ID tokens server-side |
 

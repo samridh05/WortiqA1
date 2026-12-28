@@ -32,6 +32,8 @@ interface GoogleIdentityAccounts {
         theme: 'outline' | 'filled_blue' | 'filled_black';
         shape: 'rectangular' | 'pill' | 'circle' | 'square';
         size: 'large' | 'medium' | 'small';
+        text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+        logo_alignment?: 'left' | 'center';
         width?: number;
       }
     ) => void;
@@ -87,6 +89,7 @@ export function AuthPage(): JSX.Element {
 
   const googleButtonRef = useRef<HTMLDivElement | null>(null);
   const googleHandlerRef = useRef<(response: GoogleCredentialResponse) => void>(() => {});
+  const [googleButtonWidth, setGoogleButtonWidth] = useState<number>(320);
 
   useEffect(() => {
     if (modeParam === 'register') {
@@ -141,12 +144,15 @@ export function AuthPage(): JSX.Element {
         client_id: GOOGLE_CLIENT_ID,
         callback: (res) => googleHandlerRef.current(res),
       });
-      const availableWidth = googleButtonRef.current.clientWidth || 340;
-      const buttonWidth = Math.min(340, Math.max(220, availableWidth));
+      const parentWidth = googleButtonRef.current.parentElement?.clientWidth || 320;
+      const buttonWidth = Math.min(340, Math.max(220, parentWidth));
+      setGoogleButtonWidth(buttonWidth);
       window.google.accounts.id.renderButton(googleButtonRef.current, {
         theme: 'filled_black',
         shape: 'pill',
         size: 'large',
+        text: 'continue_with',
+        logo_alignment: 'left',
         width: buttonWidth,
       });
       setGoogleScriptError(false);
@@ -193,7 +199,7 @@ export function AuthPage(): JSX.Element {
       script.removeEventListener('load', handleLoad);
       script.removeEventListener('error', handleError);
     };
-  }, [showGoogleSection, loading, user, mode]);
+  }, [showGoogleSection, loading, user]);
 
   if (loading) {
     return (
@@ -596,10 +602,13 @@ export function AuthPage(): JSX.Element {
                     <span className="text-xs text-[#e5bcc4]/55">or</span>
                     <div className="h-px flex-1 bg-[#e2e2e2]/10" />
                   </div>
-                  <div
-                    ref={googleButtonRef}
-                    className="flex justify-center min-h-[44px] w-full overflow-hidden"
-                  />
+                  <div className="flex justify-center w-full">
+                    <div
+                      ref={googleButtonRef}
+                      style={{ colorScheme: 'light', width: `${googleButtonWidth}px` }}
+                      className="h-[40px] max-w-full rounded-full overflow-hidden flex items-center justify-center bg-[#131314] border border-[#e2e2e2]/15"
+                    />
+                  </div>
                   {googleScriptError && (
                     <p className="text-center text-xs text-[#e5bcc4]/60 mt-2">
                       Google Sign-In failed to load. Please use email instead.
